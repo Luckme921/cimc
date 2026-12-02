@@ -76,7 +76,7 @@ void writeColoredVertex(std::ostream& out,const Row& row,const gooseneck::Color&
 
 struct Extracted {
  std::vector<gooseneck::Trajectory> paths;
- V along{},up{},origin{};
+ V along{},up{},origin{},frontBaseIntersection{};
  size_t seamCount=0;
 };
 Extracted extract(const std::string& path,double verticalLength,const gooseneck::Options* trajectory){
@@ -313,6 +313,9 @@ Extracted extract(const std::string& path,double verticalLength,const gooseneck:
  // 可选 TCP 分支直接消费本次按 U 编组的红色样本，不从已写出的彩色文件读回。
  Extracted extracted;
  extracted.along=axis;
+ extracted.frontBaseIntersection=gooseneck::unit(front.n.cross(floor.n));
+ if(extracted.frontBaseIntersection.dot(axis)<0)
+  extracted.frontBaseIntersection=extracted.frontBaseIntersection*(-1);
  extracted.up=floor.n*(heightSum<0?-1:1);
  const double normalDot=wall.n.dot(floor.n);
  extracted.origin=wall.n*((wall.d-normalDot*floor.d)/(1-normalDot*normalDot))+

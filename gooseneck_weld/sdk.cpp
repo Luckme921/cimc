@@ -92,7 +92,8 @@ void writeRows(const fs::path& target,const gooseneck::Trajectory& p,const Extra
  "world_torch_body_axis_x,world_torch_body_axis_y,world_torch_body_axis_z,tool_positive_z_direction,"
  "tool_x_reference,tool_x_workpiece_direction,body_tilt_deg,body_angle_to_base_deg,side_lean_deg,"
  "orientation_mode,joint_surface_count,side_normal_x,side_normal_y,side_normal_z,side_normal_source,"
- "joint_reference_normal_x,joint_reference_normal_y,joint_reference_normal_z\n"<<std::setprecision(12);
+ "joint_reference_normal_x,joint_reference_normal_y,joint_reference_normal_z,"
+ "reference_intersection_x,reference_intersection_y,reference_intersection_z,tool_x_intersection_error_deg\n"<<std::setprecision(12);
  const V x=gooseneck::unit(g.along),z=gooseneck::unit(g.up-x*g.up.dot(x)),y=z.cross(x);
  for(int i=0;i<8;++i){const auto v=p.position[i],raw=p.nominal[i],offset=v-raw,a=o.offsets[i].angles;
   const V local=v-g.origin,rawLocal=raw-g.origin;
@@ -100,19 +101,22 @@ void writeRows(const fs::path& target,const gooseneck::Trajectory& p,const Extra
   for(double q:p.orientation[i])csv<<','<<q;
   csv<<','<<raw.x<<','<<raw.y<<','<<raw.z<<','<<local.dot(x)<<','<<local.dot(y)<<','<<local.dot(z)
    <<','<<rawLocal.dot(x)<<','<<rawLocal.dot(y)<<','<<rawLocal.dot(z)<<','<<roles[i]<<','
-   <<(o.jointBisectors?"joint_normal_bisector":o.sideLeanDegrees!=0?"outward_side_lean_frame":o.bodyTiltDegrees!=0?"tilted_transverse_frame":"shared_transverse_frame")<<','
+   <<(o.fixedWorkpieceX?"fixed_base_front_intersection":o.jointBisectors?"joint_normal_bisector":o.sideLeanDegrees!=0?"outward_side_lean_frame":o.bodyTiltDegrees!=0?"tilted_transverse_frame":"shared_transverse_frame")<<','
    <<(i>=1&&i<=6)<<','<<roles[i]<<','<<offset.dot(x)<<','<<offset.dot(y)<<','<<offset.dot(z)
    <<','<<offset.x<<','<<offset.y<<','<<offset.z<<','<<a.x<<','<<a.y<<','<<a.z
    <<','<<roles[i]<<','<<(i==0||i==7?"generated_safe_transition":"measured_red_seam_point")
    <<','<<groove<<','<<i<<','<<p.toolX[i].x<<','<<p.toolX[i].y<<','<<p.toolX[i].z
    <<','<<p.body[i].x<<','<<p.body[i].y<<','<<p.body[i].z
    <<','<<(o.positiveBodyZ?"tcp_to_body":"body_to_tcp")
-   <<",gooseneck_transverse,"<<(o.positiveToolX?"positive_x":"negative_x")
+   <<','<<(o.fixedWorkpieceX?"base_front_intersection":"gooseneck_transverse")<<','<<(o.positiveToolX?"positive_x":"negative_x")
    <<','<<o.bodyTiltDegrees<<','<<std::asin(std::clamp(p.body[i].dot(gooseneck::unit(g.up)),-1.0,1.0))*180/std::acos(-1.0)
-   <<','<<o.sideLeanDegrees<<','<<(o.jointBisectors?"joint_bisector":"shared")<<','<<p.jointSurfaceCount[i]
+   <<','<<o.sideLeanDegrees<<','<<(o.fixedWorkpieceX?"fixed_workpiece_x":o.jointBisectors?"joint_bisector":"shared")<<','<<p.jointSurfaceCount[i]
    <<','<<p.sideNormal[i].x<<','<<p.sideNormal[i].y<<','<<p.sideNormal[i].z
    <<','<<(p.sideNormalMeasured[i]?"measured_side_plane":"reference_plane_fallback")
-   <<','<<p.jointReferenceNormal[i].x<<','<<p.jointReferenceNormal[i].y<<','<<p.jointReferenceNormal[i].z<<'\n';}
+   <<','<<p.jointReferenceNormal[i].x<<','<<p.jointReferenceNormal[i].y<<','<<p.jointReferenceNormal[i].z
+   <<','<<g.frontBaseIntersection.x<<','<<g.frontBaseIntersection.y<<','<<g.frontBaseIntersection.z
+   <<','<<std::atan2(p.toolX[i].cross(g.frontBaseIntersection*(o.positiveToolX?1:-1)).norm(),
+      p.toolX[i].dot(g.frontBaseIntersection*(o.positiveToolX?1:-1)))*180/std::acos(-1.0)<<'\n';}
  csv.close();if(!csv)throw std::runtime_error("Cannot write normalized CSV");
 }
 void writeCloud(const fs::path& target,const pcl::PointCloud<pcl::PointXYZRGB>& points){
@@ -125,7 +129,7 @@ void writeCloud(const fs::path& target,const pcl::PointCloud<pcl::PointXYZRGB>& 
 }
 }
 
-const char* gooseneck_sdk::version(){return "1.1.0";}
+const char* gooseneck_sdk::version(){return "1.2.0";}
 gooseneck_sdk::RunResult gooseneck_sdk::run(const RunOptions& options){
  RunResult result;const auto start=std::chrono::steady_clock::now();
  try{
@@ -136,8 +140,10 @@ gooseneck_sdk::RunResult gooseneck_sdk::run(const RunOptions& options){
    throw std::invalid_argument("Vertical length must be 1..10000 mm; groove_index must be an integer 1..100");
   gooseneck::Options o;o.clearance=number(s,"gooseneck.clearance_mm");
   const auto mode=s.at("gooseneck.orientation_mode");
-  if(mode!="shared"&&mode!="joint_bisector")throw std::invalid_argument("orientation_mode must be shared or joint_bisector");
+  if(mode!="shared"&&mode!="joint_bisector"&&mode!="fixed_workpiece_x")
+   throw std::invalid_argument("orientation_mode must be shared, joint_bisector or fixed_workpiece_x");
   o.jointBisectors=mode=="joint_bisector";
+  o.fixedWorkpieceX=mode=="fixed_workpiece_x";
   if(o.clearance<=0||o.clearance>1000)throw std::invalid_argument("Clearance must be >0 and <=1000 mm");
   o.bodyTiltDegrees=number(s,"gooseneck.body_tilt_deg");
   if(std::abs(o.bodyTiltDegrees)>30)throw std::invalid_argument("Body tilt must be -30..30 degrees");
@@ -176,9 +182,16 @@ gooseneck_sdk::RunResult gooseneck_sdk::run(const RunOptions& options){
   result.feature_time_ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-featureStart).count();
   result.status=0;result.message="ok";
   std::cout<<"Gooseneck SDK "<<version()<<": selected groove "<<int(selected)<<'/'<<geometry.paths.size()
-   <<", 8 points, tool +X="<<(o.positiveToolX?"+transverse":"-transverse")
+   <<", 8 points, tool +X="<<(o.positiveToolX?"+":"-")
+   <<(o.fixedWorkpieceX?"green/yellow plane intersection":"transverse chord (projected when tilted)")
    <<", orientation="<<mode<<", body tilt="<<o.bodyTiltDegrees<<" deg, outward side lean="<<o.sideLeanDegrees
    <<" deg (no collision guarantee)"<<'\n';
+  std::cout<<"绿色底板/黄色立面交线参考X（相机坐标，正向朝相机+X）="
+   <<geometry.frontBaseIntersection.x<<','<<geometry.frontBaseIntersection.y<<','<<geometry.frontBaseIntersection.z
+   <<"；工具+Z="<<(o.positiveBodyZ?"TCP->枪体":"枪体->TCP")<<'\n';
+  for(size_t i=0;i<8;++i)
+   std::cout<<"P"<<i+1<<" 工具X="<<path.toolX[i].x<<','<<path.toolX[i].y<<','<<path.toolX[i].z
+    <<" 工具Z="<<path.toolZ[i].x<<','<<path.toolZ[i].y<<','<<path.toolZ[i].z<<'\n';
  }catch(const std::exception& e){result.message=e.what();}
  result.total_time_ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
  result.primary_time_ms=result.total_time_ms-result.feature_time_ms;return result;

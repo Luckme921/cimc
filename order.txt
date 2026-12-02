@@ -969,7 +969,8 @@ ros2 launch cimc camera_weld_operator_abb.launch.py \
 # 2 波纹板参数：仅波纹板的姿态、路径、分组点位偏移。
 # 3 鹅颈槽参数：仅鹅颈槽的长度、安全退距、姿态模式及8点独立位姿补偿。
 # 4 复核与启动：核对实际写入路径与改动；离线模式按钮为保存并退出，不自动运行设备。
-# 选择历史PLY -> 鹅颈槽页核对orientation_mode=joint_bisector -> 离线预览。
+# 历史步骤（1.1.0）：joint_bisector会改变X。当前固定交线X操作见本文件末尾1.2.0补充。
+# 选择历史PLY -> 鹅颈槽页核对orientation_mode -> 离线预览。
 # 修改参数后应再次预览；预览本身不写正式YAML，最终确认才写入并回读校验。
 # 从旧波纹板配置首次选鹅颈槽时，仅未配置且未手改的鹅颈槽参数载入专用推荐值；
 # 已有鹅颈槽参数不被自动覆盖。旧窗口需关闭重开；已有旧参数请手动选择joint_bisector。
@@ -989,3 +990,38 @@ ros2 launch cimc camera_weld_operator_abb.launch.py \
 # 节点现在会按配置每3秒等待重试，不改网卡、不改监听地址；真实网卡配置正确后恢复。
 # 不连接硬件时用offline，不要为消除99而把IP改成ABB机器人的192.168.3.2。
 # 本次仅软件/离线验证；尚未进行真实硬件验证。新姿态首次真机必须人工低速核验。
+
+# ==================== 18. 2026-12-02 鹅颈槽固定交线X（SDK 1.2.0） ====================
+# 不启动相机、不连接ABB，仅处理保存的PLY，读取现场同一份ROS YAML：
+cd /home/mini/x86_ros2_ws
+python3 scripts/offline_weld.py \
+  /home/mini/scut_weld_data/pointclouds/live_20261202_215306_519.ply \
+  operator_sessions/fixed_x_20261202/current_config current \
+  --yaml src/weld_seam_perception/config/weld_seam.yaml
+# 查看current_result.ply：黄绿色箭头=工具+X，白线=TCP->枪体（不是工具+Z）。
+# 现场TCP +Z仍为枪体->焊丝尖端，因此gooseneck.tool_z_to_body=false。
+# 当前固定X：gooseneck.orientation_mode=fixed_workpiece_x，tool_x_positive=true。
+# 所有点X沿绿色底板/黄色前立面拟合交线；Y=Z×X，不能同时沿X左右外倾。
+# 允许整体body_tilt_deg和逐点roll；各点pitch/yaw及side_lean_deg必须为0。
+# 当前保留首末四点roll=45度，不能当成零补偿；请与下面基准对比再决定是否调整。
+
+# 推荐零角补偿基准：独立YAML全ROI，避免现场ROI裁掉历史文件；不写回正式配置。
+python3 scripts/offline_weld.py \
+  /home/mini/scut_weld_data/pointclouds/live_20261202_215306_519.ply \
+  operator_sessions/fixed_x_20261202/reference zero_angles \
+  --yaml src/weld_seam_perception/config/gooseneck.yaml
+# 第一条用当前现场完整补偿/ROI；第二条用独立YAML零补偿。不要混淆二者的姿态差异。
+# 图形界面：先关闭旧窗口，再运行offline入口；预览不会发送机器人数据：
+source /opt/ros/humble/setup.bash
+source /home/mini/x86_ros2_ws/install/setup.bash
+ros2 launch cimc camera_weld_operator_abb.launch.py workflow_mode:=offline
+# 确认使用的weld_params_file。界面中的旧参数不会被后台强制覆盖，需核对固定X模式。
+# 改完正式YAML，正在运行的算法节点不会热更新；安全停机后由人工重启原launch生效。
+# 拍照CRobT和MoveL必须用同一标定Tool/WObj，不得混用tool0。
+# 仅数值回归，不启动任何ROS图/真实socket：
+python3 gooseneck_weld/tests/fixed_x_regression.py \
+  --output operator_sessions/fixed_x_20261202/results
+# 上述results同时保留joint_before/shared_before/fixed_x三种姿态，XYZ一致。
+# 备份：operator_sessions/fixed_x_20261202/*_before.yaml；手眼文件本次未修改。
+# 原joint_bisector/shared模式保留用于回退；波纹板算法及ABB文本协议本次未修改。
+# 本次没有执行机器人运动。尚未进行真实硬件验证。

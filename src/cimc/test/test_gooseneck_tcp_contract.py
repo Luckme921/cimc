@@ -90,20 +90,50 @@ class GooseneckTcpContractTest(unittest.TestCase):
         capture_axes = self.calibration[:3, :3].T
         for row in self.rows:
             rotation = quaternion_to_rotation(*(float(row[key]) for key in ('qx', 'qy', 'qz', 'qw')))
-            # Fixture-specific checks: avoid the previously introduced 180° X flip.
-            # Joint-aware outward lean intentionally rotates the axes; proximity
-            # to the old capture Z is no longer an acceptance requirement.
+            # Fixture-specific check: avoid an unnecessary near-180 degree X flip.
             self.assertGreater(float(rotation[:, 0] @ capture_axes[:, 0]), 0.4)
+            reference = np.array([float(row['reference_intersection_'+k]) for k in 'xyz'])
+            np.testing.assert_allclose(rotation[:, 0], reference, atol=1e-9)
+            self.assertLess(float(row['tool_x_intersection_error_deg']), 1e-7)
             np.testing.assert_allclose(rotation.T @ rotation, np.eye(3), atol=1e-9)
             self.assertAlmostEqual(float(np.linalg.det(rotation)), 1.0)
             body = np.array([float(row[f'world_torch_body_axis_{axis}']) for axis in 'xyz'])
             np.testing.assert_allclose(rotation[:, 2], -body, atol=1e-9)
 
     def test_production_transform_and_abb_frame_preserve_all_eight_poses(self):
+        self.assert_wire_contract(self.rows)
+
+    def test_current_goose_and_wave_configs_use_identical_frame_contract(self):
+        config = yaml.safe_load((ROOT / 'src/weld_seam_perception/config/weld_seam.yaml').read_text())[
+            'weld_seam_node']['ros__parameters']
+        settings = dict(item.split('=', 1) for item in config['algorithm_overrides'])
+        cases = (
+            ('gooseneck', 'live_20261202_215306_519'),
+            ('corrugated', 'live_20260924_095031_427'),
+            ('corrugated', 'capture_1790216105559'),
+        )
+        with tempfile.TemporaryDirectory(prefix='both_workpiece_frames_') as folder:
+            for backend, stem in cases:
+                with self.subTest(backend=backend, cloud=stem):
+                    overrides = dict(settings, **{'pipeline.algorithm': backend})
+                    # Only the wave fixtures were cropped at different photo poses.
+                    if backend == 'corrugated':
+                        overrides['roi.enable'] = 'false'
+                    command = preview_command(ROOT,
+                        f'/home/mini/scut_weld_data/pointclouds/{stem}.ply',
+                        folder, 'replay', overrides)
+                    result = subprocess.run(command, capture_output=True, text=True, timeout=30)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    with (Path(folder) / 'replay_features.csv').open(newline='') as stream:
+                        rows = list(csv.DictReader(stream))
+                    self.assert_wire_contract(rows)
+
+    def assert_wire_contract(self, rows):
+        self.assertTrue(1 <= len(rows) <= 100)
         source = PoseArray()
         source.header.frame_id = 'camera_link'
         expected_camera = []
-        for row in self.rows:
+        for row in rows:
             pose = Pose()
             pose.position.x, pose.position.y, pose.position.z = [float(row[k])*0.001 for k in 'xyz']
             pose.orientation.w, pose.orientation.x, pose.orientation.y, pose.orientation.z = [
@@ -123,10 +153,10 @@ class GooseneckTcpContractTest(unittest.TestCase):
         output = bridge.pose_pub.messages[0]
         wire = bridge.tx_pub.messages[0].data
         self.assertEqual(output.header.frame_id, 'robot_base')
-        self.assertEqual(len(output.poses), 8)
+        self.assertEqual(len(output.poses), len(rows))
         lines = wire.splitlines()
-        self.assertEqual(len(lines), 10)
-        self.assertEqual(lines[0], 'TRAJECTORY_BEGIN:8')
+        self.assertEqual(len(lines), len(rows)+2)
+        self.assertEqual(lines[0], f'TRAJECTORY_BEGIN:{len(rows)}')
         self.assertEqual(lines[-1], 'TRAJECTORY_END')
         for i, camera in enumerate(expected_camera):
             expected = capture @ self.calibration @ camera
@@ -139,7 +169,7 @@ class GooseneckTcpContractTest(unittest.TestCase):
             np.testing.assert_allclose(rotation, expected[:3, :3], atol=2e-6, rtol=0)
         self.assertFalse(bridge._armed)
         self.assertIsNone(bridge.base_from_tcp)
-        print('PASS: 8 goose poses -> current hand-eye -> ABB mm/wxyz text (in-memory only)')
+        print(f'PASS: {len(rows)} poses -> current hand-eye -> ABB mm/wxyz text (in-memory only)')
 
 
 if __name__ == '__main__':

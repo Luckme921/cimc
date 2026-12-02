@@ -1,4 +1,4 @@
-# 鹅颈槽焊缝 SDK 1.1.0
+# 鹅颈槽焊缝 SDK 1.2.0
 
 Ubuntu 22.04 / ROS 2 Humble 的独立 C++ SDK，与波纹板 SDK 分开安装。来自用户在 Windows 验证的移植包，提取核心保留原来的几何逻辑。原始压缩包存于 [upstream](upstream/gooseneck_weld_portable.zip)，SHA256：`a0c5b9b7b4df92ece23932858db069263927120d4a213e04cc90c508be37b601`。桌面原文件未修改。
 
@@ -23,7 +23,7 @@ Ubuntu 22.04 / ROS 2 Humble 的独立 C++ SDK，与波纹板 SDK 分开安装。
 | 参考结构 | L底板、波纹侧面与周期四类角 | 两平行立面和底板，识别一个或多个U槽 |
 | 红色焊缝 | 当前稳定SDK的平面/法向/轮廓流程 | XYZ几何，分层侧边接触线，局部底面中值及L圆角高度补偿 |
 | 轨迹 | 三种path.mode，四类角/圆角与直线中点 | 每槽固定8点，竖缝、底部四个转角及两个安全点 |
-| 默认姿态 | 当前配置的旧角点继承策略 | ROS推荐接头角平分/三面合成；SDK无参数时仍为原共享姿态 |
+| 默认姿态 | 当前配置的旧角点继承策略 | ROS推荐固定绿/黄平面交线X；SDK无参数时仍为原共享姿态 |
 | 平移补偿 | `offset.*` 沿工件坐标轴 | `gooseneck.*.dx/dy/dz` 沿相机XYZ |
 | ROS输出 | mm CSV、相机PoseArray(m)、wxyz列 | 相同，继续复用手眼与ABB节点 |
 
@@ -55,18 +55,40 @@ Ubuntu 22.04 / ROS 2 Humble 的独立 C++ SDK，与波纹板 SDK 分开安装。
 - Z向侧面倾斜时，X不可能既完全固定又与Z正交。实现取原X参考在新Z垂直平面内的最近投影，保留正反方向；10°外倾时X也约偏转10°，**不是180°翻转**。逐点角补偿会进一步改变轴向。
 - orientation_mode=shared且两项均0即可复现1.0.1的位姿，不必回退识别算法。SDK不传参数仍为shared/0/0，原包基线回归继续有效。
 
-### 关节角平分姿态（1.1.0，当前ROS配置）
+### 关节角平分姿态（1.1.0，保留用于对比）
 
 `gooseneck.orientation_mode=joint_bisector`不再让所有点沿同一共享轴。左侧向左、右侧向右：
 
 - P2/P7竖缝：对应侧板外法向与背板开放侧法向的单位向量之和，得到相邻两面的角平分线；P1/P8安全点继承对应竖缝姿态。
 - P3–P6底部转角：底板朝上法向、相应背板/前立面开放侧法向、侧板外法向等权合成；正交三面时为三面等角方向，不谎称是两面角平分线。
 - 只在离焊缝圆角较远、具有足够高度/深度支撑的侧板点上另行拟合姿态法向。采样与点数、内点比例、参考轴夹角有检查；不改变红缝分类、取点或XYZ。支撑不足时退回参考横轴估计，并在日志、CSV、界面预览中警告。
-- 当前独立YAML为joint_bisector、body_tilt=0、side_lean=0。角平分方向本身已明显外倾；side_lean是额外修正，不能沿用旧版10°而不检查。
+- 此模式的角平分方向本身已明显外倾；side_lean是额外修正，不能沿用旧版10°而不检查。1.2.0独立YAML已改为下节固定交线X模式。
 - 工具X始终取原X参考的最近正交投影，保留正反符号，但会明显转动。Z明显侧倾与X严格固定无法同时满足；不能把旧拍照Z接近度作为此模式的验收条件。
 - body_tilt先在每个关节姿态上朝底板法向修正，side_lean再向对应侧板外法向额外偏转，最后施加逐点roll/pitch/yaw。安全点XYZ仍按原流程生成；姿态是否适合接近/退让、路径插值、可达性与枪体碰撞需另验收。
 
 CSV追加orientation_mode、joint_surface_count、side_normal_*、side_normal_source、joint_reference_normal_*。measured_side_plane表示有支撑的侧面拟合；reference_plane_fallback表示几何估计，不能当作同等置信度实测面。
+
+### 固定绿/黄两面交线X（1.2.0，当前ROS推荐配置）
+
+现场要求工具X不随点改变，沿绿色底板和黄色前立面相交的红色焊缝方向。旧`joint_bisector`为了向左右侧板外倾，会把X投影到各自Z的垂直平面，因此X随点旋转；这不满足此次严格固定X的要求。**不是手眼矩阵或ABB协议把X单独转错。**
+
+`gooseneck.orientation_mode=fixed_workpiece_x` 使用两拟合面的法向叉积得到交线，而非两个实测角点的连线。8点共享同一个有向工具X；枪体基准采用这两面的开放侧法向角平分方向，工具Z与X正交，Y=Z×X，输出右手正交框架。单独切换此模式不改红缝筛选、六个焊点XYZ、退让规则或点序。
+
+| 参数 | 固定X模式下的含义 |
+| --- | --- |
+| `tool_x_positive=true` | 交线方向朝相机+X；false反向X/Y而不反向Z（零角补偿时） |
+| `tool_z_to_body=false` | TCP +Z为枪体→焊丝尖端；白线仍画TCP→枪体 |
+| `body_tilt_deg` | 在垂直X的截面内整体修正枪角，保持X不变 |
+| `各角色.roll` | 绕固定工具X逐点修正枪角，保持X不变 |
+| `各角色.pitch/yaw`、`side_lean_deg` | 必须为0；非零会破坏严格固定X，SDK/界面明确提示，不静默丢弃 |
+
+严格固定X意味着Z不能再沿X左右倾斜，因此不能同时保留旧模式的左右侧板角平分姿态。若现场需要该侧倾，应明确选择旧模式并重新核验，不要将两种约束当作同一件事。波纹板的`workpiece_x`也是参考轴经投影构建工具框架，并不保证每个点的实际X完全相同；本次没有改动其已稳定的算法。
+
+CSV追加`reference_intersection_x/y/z`和`tool_x_intersection_error_deg`，后者与有向交线比较，错误翻转180°不会被当作0°。`pose_source=fixed_base_front_intersection`。界面仍将本算法的dx/dy/dz标为相机轴，不能误当成波纹板工件轴补偿。
+
+当前坐标链保持 `Base←Tool = Base←拍照TCP × 拍照TCP←Camera × Camera←Tool`。CSV的XYZ为毫米，ROS PoseArray为米，ABB文本为毫米和`qw,qx,qy,qz`，对应`q1,q2,q3,q4`；四元数须单位化。ABB的orient与CRobT定义见[官方RAPID参考手册](https://library.e.abb.com/public/b227fcd260204c4dbeb8a58f8002fe64/Rapid_instructions.pdf)。发送拍照位姿和执行目标必须使用与手眼标定一致的Tool/WObj，不能再次混用tool0与实际焊枪TCP。
+
+2026-12-02现场配置原先为反向X、反向Z，且safe_start有pitch=-45/yaw=30；修改前完整配置保存在`operator_sessions/fixed_x_20261202/`。依据用户确认+Z为枪体→焊丝尖端，改为Z=false；当前手眼和215306点云中，正向交线与拍照TCP +X约20°，反向约160°，改为X=true。仅将破坏固定X的首安全点pitch/yaw清零，原有四处roll=45°和ROI/位置补偿保留；这些roll使该组端点枪体轴与底板夹角约0.42°，而零角补偿约45.42°，仍需人工检查枪体间隙。改变X/Z符号时有角补偿的物理效果会变；不能把“单独切换姿态模式XYZ不变”的结论套到同时修改所有参数。
 
 白线始终是TCP→枪体；当`tool_z_to_body=false`时与工具+Z相反。45°只是普通角接的常见工艺参考，不是防撞依据；喷嘴半径、焊丝伸出、枪颈形状、机器人逆解与完整工件都未建模，不能把轴线间距当作枪体净空。[Miller角接焊枪定位说明](https://www.millerwelds.com/en-US/resources/knowledge-hub/mig-welding/how-to/understanding-the-basics-of-mig-welding-for-mild-steel)
 
@@ -106,7 +128,7 @@ python3 scripts/offline_weld.py \
   --yaml src/weld_seam_perception/config/gooseneck.yaml
 ```
 
-同一命令加 `--set gooseneck.tool_x_positive=false`、更换前缀为 `reversed_x` 可对比反向X。补偿示例：`--set gooseneck.corner_2.dx=1.5 --set gooseneck.corner_2.pitch=5`。双槽用 `live_20261104_160017_391.ply`，加 `--set gooseneck.groove_index=2`。这些临时覆盖不修改正式YAML。
+同一命令加 `--set gooseneck.tool_x_positive=false`、更换前缀为 `reversed_x` 可对比反向X。固定X模式补偿示例：`--set gooseneck.corner_2.dx=1.5 --set gooseneck.corner_2.roll=5`；pitch/yaw仅在明确选择旧模式后可用。双槽用 `live_20261104_160017_391.ply`，加 `--set gooseneck.groove_index=2`。这些临时覆盖不修改正式YAML。
 
 输出 `<前缀>_features.csv`、`_result.ply`、`_feature_points.ply`、`_settings.conf`。settings记录实际ROI/补偿/方向和检测到的槽数。CSV包含槽号、角色、原始和补偿位置、四元数、工具X及物理枪体轴。result.ply保留分割颜色和红色焊缝，只叠加所选槽的轨迹；黄绿色箭头为工具+X、白线为物理枪体方向。
 
@@ -132,6 +154,8 @@ ros2 launch cimc camera_weld_operator_abb.launch.py \
 `python3 gooseneck_weld/tests/regression.py` 从原始zip编译基线，比较四份真实点云（两单槽、两双槽），每个槽的XYZ和原X姿态一致；另验证X/Y翻转、Z保持、四元数单位长度和右手性、逐点补偿、竖缝长度、安全退距、确定性和无效槽号拒绝。两份不满足参考平面条件的样本在原包和新SDK中均拒绝，未把它们计为成功。
 
 1.0.2另对四份点云的每个槽验证±15°抬枪、10°左右外倾和组合修正：所有XYZ不变，左右枪体分量方向正确，工具X取最近投影，改变X/Z符号不改变物理避让方向，0修正仍与原包相同。这里只验证数值和接口，不证明实际无碰撞。
+
+1.2.0执行`python3 gooseneck_weld/tests/fixed_x_regression.py --output operator_sessions/fixed_x_20261202/results`：四份历史点云的六个槽及12月2日现场槽，共7组，检查8点X相同、四元数右手性、Z/物理枪轴反向、仅模式切换XYZ不变、正负开关、roll/整体倾角保持X以及不兼容补偿拒绝。测试另从彩色PLY的绿/黄两面独立拟合法向核对交线，不只依赖SDK自身CSV。保留joint/shared/fixed三套结果供查看；`current_config/current_result.ply`使用现场完整参数，`results/live_20261202_215306_519_slot1_fixed_x_result.ply`为零角补偿对比。
 
 1.0.0结果在 `operator_sessions/gooseneck_integration/`，其single默认X为旧的反向候选；1.0.1当前TCP约定下的结果在 `operator_sessions/gooseneck_same_tcp_validation/`，请优先查看该目录。`test/offline_backends.py` 位于ROS适配包下，使用隔离ROS域224，仅运行算法节点和测试订阅器，核对话题和离线CLI结果一致；不会运行相机、手眼、ABB接收或执行器节点。`src/cimc/test/test_gooseneck_tcp_contract.py` 另使用生产桥接回调、当前手眼和模拟拍照位姿在内存中验证8点到ABB毫米/wxyz文本，全部发布器为内存记录器，不创建ROS节点或socket。
 

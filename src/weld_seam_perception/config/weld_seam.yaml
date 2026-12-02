@@ -63,6 +63,14 @@ weld_seam_node:
     # 7. 长度默认单位为 mm，角度默认单位为 deg，比例/点积/分位数无量纲。
     # 8. 调参先用历史PLY离线比较 CSV/result.ply，再进行机器人低速验证。
     algorithm_overrides:
+      # 2026-12-02：鹅颈槽固定绿/黄交线X；此处不切换当前工件算法。
+      # TCP +Z为枪体->焊丝尖端。固定X只允许roll，pitch/yaw和side_lean须0。
+      # 现场ROI、位置补偿和已有roll不在本次方向修正中重置。
+      - "gooseneck.safe_start.pitch=0"
+      - "gooseneck.safe_start.yaw=0"
+      - "gooseneck.tool_z_to_body=false"
+      - "gooseneck.tool_x_positive=true"
+      - "gooseneck.orientation_mode=fixed_workpiece_x"
       # ==================== 当前现场已启用值 ====================
       - "roi.enable=true"
       - "normal.mode=auto"

@@ -13,7 +13,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cimc.weld_operator_setup import (  # noqa: E402
-    CAMERA_FIELDS, GROUP_DEFAULTS, GROUP_LABELS, ROI_KEYS, WELD_COMMON, SetupWindow,
+    CAMERA_FIELDS, GROUP_DEFAULTS, GROUP_LABELS, ROI_KEYS, WELD_COMMON, SetupWindow, PreviewWindow,
     algorithm_scope_text,
     active_overrides, camera_save_directory, replace_active_overrides,
     replace_camera_parameters, replace_handeye_parameters,
@@ -267,18 +267,45 @@ class OperatorConfigTest(unittest.TestCase):
         form = self.make_form()
         form.workspace = Path(__file__).resolve().parents[3]
         form.goose_profile_loaded = False
+        # This case models a wave-only YAML, not a saved field goose profile.
+        form.original = {key: value for key, value in form.original.items()
+                         if not key.startswith('gooseneck.')}
         form.vars.update({key: Value(value) for key, value in GOOSENECK_DEFAULTS.items()})
         form.vars['pipeline.algorithm'] = Value('gooseneck')
-        form.vars['gooseneck.corner_2.pitch'].set('6')
+        form.vars['gooseneck.corner_2.roll'].set('6')
         form.status = Mock()
         form.mark_changed = Mock()
         form.backend_changed()
-        self.assertEqual(form.vars['gooseneck.orientation_mode'].get(), 'joint_bisector')
-        self.assertEqual(form.vars['gooseneck.corner_2.pitch'].get(), '6')
-        self.assertEqual(form.changes()['gooseneck.orientation_mode'], 'joint_bisector')
+        self.assertEqual(form.vars['gooseneck.orientation_mode'].get(), 'fixed_workpiece_x')
+        self.assertEqual(form.vars['gooseneck.corner_2.roll'].get(), '6')
+        self.assertEqual(form.changes()['gooseneck.orientation_mode'], 'fixed_workpiece_x')
         form.vars['gooseneck.orientation_mode'].set('shared')
         form.backend_changed()
         self.assertEqual(form.vars['gooseneck.orientation_mode'].get(), 'shared')
+
+    def test_fixed_x_rejects_angles_that_would_change_x_but_allows_roll(self):
+        from cimc.weld_algorithm import GOOSENECK_DEFAULTS, validate_gooseneck
+        values = dict(GOOSENECK_DEFAULTS)
+        values['gooseneck.orientation_mode'] = 'fixed_workpiece_x'
+        values['gooseneck.corner_2.roll'] = '25'
+        validate_gooseneck(values)
+        for key in ('gooseneck.corner_2.pitch', 'gooseneck.safe_start.yaw',
+                    'gooseneck.side_lean_deg'):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, '固定交线X'):
+                validate_gooseneck(dict(values, **{key: '1'}))
+
+    def test_fixed_x_preview_still_identifies_goose_camera_offsets(self):
+        preview = PreviewWindow.__new__(PreviewWindow)
+        preview.detail = Value('')
+        row = dict(tool_x_reference='base_front_intersection', order='3', groove='1',
+                   feature_type='corner_2', position_offset_group='corner_2',
+                   roll='5', pitch='0', yaw='0', orientation_mode='fixed_workpiece_x',
+                   tool_x_intersection_error_deg='0')
+        preview.selected_row = lambda: row
+        preview.show_selection()
+        self.assertIn('gooseneck.corner_2.dx', preview.detail.get())
+        self.assertIn('相机轴', preview.detail.get())
+        self.assertIn('X偏离有向交线：0°', preview.detail.get())
 
     def test_reject_exposure_longer_than_frame_and_even_corner_count(self):
         form = self.make_form()

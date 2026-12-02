@@ -26,8 +26,8 @@ def validate_gooseneck(values):
     for key, default in GOOSENECK_DEFAULTS.items():
         value = str(values.get(key, default)).strip()
         if key == 'gooseneck.orientation_mode':
-            if value not in ('shared', 'joint_bisector'):
-                raise ValueError('鹅颈槽姿态模式必须为 shared / joint_bisector')
+            if value not in ('shared', 'joint_bisector', 'fixed_workpiece_x'):
+                raise ValueError('鹅颈槽姿态模式必须为 shared / joint_bisector / fixed_workpiece_x')
             continue
         if default in ('true', 'false'):
             if value not in ('true', 'false'):
@@ -50,6 +50,13 @@ def validate_gooseneck(values):
             valid = abs(number) <= (100 if key.endswith(('.dx', '.dy', '.dz')) else 180)
         if not valid:
             raise ValueError(f'鹅颈槽参数超出范围：{key}')
+    if values.get('gooseneck.orientation_mode', 'shared') == 'fixed_workpiece_x':
+        if float(values.get('gooseneck.side_lean_deg', '0')) != 0:
+            raise ValueError('固定交线X模式要求side_lean_deg=0；左右侧倾会改变X方向')
+        for role, _ in GOOSENECK_ROLES:
+            for field in ('pitch', 'yaw'):
+                if float(values.get(f'gooseneck.{role}.{field}', '0')) != 0:
+                    raise ValueError(f'固定交线X模式要求 {role}.{field}=0；用roll绕固定X调枪角')
 
 
 def select_backend(overrides):

@@ -386,7 +386,8 @@ class PreviewWindow:
         table_frame.pack(fill='both', expand=True)
         self.table = ttk.Treeview(table_frame, columns=columns, show='headings',
                                   selectmode='browse')
-        goose = bool(rows and rows[0].get('tool_x_reference') == 'gooseneck_transverse')
+        goose = bool(rows and rows[0].get('tool_x_reference') in (
+            'gooseneck_transverse', 'base_front_intersection'))
         headings = ('点序号', '特征类型', 'YAML 偏移组',
                     '相机偏移 X/Y/Z mm' if goose else '实际偏移 X/Y/Z mm',
                     '点来源', '相机 XYZ mm', '工件 XYZ mm')
@@ -414,7 +415,8 @@ class PreviewWindow:
             if self.group.get() not in ('全部', row['position_offset_group']):
                 continue
             order = int(row['order'])
-            offset_frame = ('camera' if row.get('tool_x_reference') == 'gooseneck_transverse'
+            offset_frame = ('camera' if row.get('tool_x_reference') in (
+                'gooseneck_transverse', 'base_front_intersection')
                             else 'workpiece')
             values = (
                 f'P{order + 1}', row['feature_type'], row['position_offset_group'],
@@ -438,13 +440,14 @@ class PreviewWindow:
         except ValueError:
             return
         group = row['position_offset_group']
-        if row.get('tool_x_reference') == 'gooseneck_transverse':
+        if row.get('tool_x_reference') in ('gooseneck_transverse', 'base_front_intersection'):
             self.detail.set(
                 f"P{int(row['order']) + 1} · 槽 {row['groove']} → {row['feature_type']}；"
                 f'YAML：gooseneck.{group}.dx / dy / dz（相机轴 mm）；'
                 f'roll / pitch / yaw（工具局部轴 °）；'
                 f"当前逐点旋转：{row['roll']}/{row['pitch']}/{row['yaw']}°；"
                 f"姿态模式：{row.get('orientation_mode', 'shared')}；"
+                f"X偏离有向交线：{row.get('tool_x_intersection_error_deg', '旧结果未记录')}°；"
                 f"侧面法向来源：{row.get('side_normal_source', '旧结果未记录')}；"
                 f"整体抬枪修正：{row.get('body_tilt_deg', '0')}°；"
                 f"侧板外倾：{row.get('side_lean_deg', '0')}°；"
@@ -721,10 +724,10 @@ class SetupWindow:
                 ('gooseneck.vertical_length_mm', '两端竖缝长度上限 / mm'),
                 ('gooseneck.clearance_mm', '起止安全退距 / mm'),
                 ('gooseneck.groove_index', '槽号（按相机横向从小到大，起始1）'),
-                ('gooseneck.orientation_mode', '姿态：joint_bisector接头角平分 / shared旧姿态'),
+                ('gooseneck.orientation_mode', '姿态：fixed_workpiece_x固定交线X / 另两项为旧模式'),
                 ('gooseneck.body_tilt_deg', '整体抬枪修正 / °（-30~30，+远离底板）'),
                 ('gooseneck.side_lean_deg', '额外左右侧板外倾 / °（0~20，0为无额外修正）'),
-                ('gooseneck.tool_x_positive', '工具 X：false 反向 / true 复现移植包'),
+                ('gooseneck.tool_x_positive', '工具 X 正负：true 朝相机+X / false 反向'),
                 ('gooseneck.tool_z_to_body', '工具 +Z：false 枪体→TCP / true TCP→枪体'))):
             ttk.Label(goose_common, text=label).grid(row=row, column=0, sticky='w', pady=3)
             if key.endswith(('tool_x_positive', 'tool_z_to_body')):
@@ -732,7 +735,7 @@ class SetupWindow:
                                       values=('false', 'true'), state='readonly', width=15)
             elif key.endswith('orientation_mode'):
                 widget = ttk.Combobox(goose_common, textvariable=self.vars[key],
-                                      values=('joint_bisector', 'shared'), state='readonly', width=20)
+                                      values=('fixed_workpiece_x', 'joint_bisector', 'shared'), state='readonly', width=22)
             else:
                 widget = ttk.Entry(goose_common, textvariable=self.vars[key], width=17)
             widget.grid(row=row, column=1, padx=12)
@@ -750,6 +753,7 @@ class SetupWindow:
                   '工具 X 翻转会改变绕 Z 的角度180°，真机前须核对TCP轴。',
                   wraplength=950).pack(anchor='w')
         ttk.Label(goose_page, text='白线是TCP→枪体；当+Z为枪体→TCP时，白线与+Z相反。'
+                  'fixed_workpiece_x严格固定绿色底板/黄色立面交线X；只可用roll调角，pitch/yaw和side_lean须0。'
                   '抬枪正值远离底板但会靠近前立面，负值相反；不能只看某一面判断防撞。'
                   'joint_bisector会明显向左右让枪；X为原方向的最近正交投影，也会转动。'
                   'shared且两修正角为0保持原姿态；本软件未包含完整焊枪碰撞模型。',

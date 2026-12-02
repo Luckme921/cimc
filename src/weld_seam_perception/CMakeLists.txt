@@ -14,7 +14,7 @@ find_package(weld_seam_sdk 2.4.10 CONFIG REQUIRED
   PATHS "${_weld_workspace_sdk_prefix}" NO_DEFAULT_PATH)
 get_filename_component(_gooseneck_sdk_prefix
   "${CMAKE_CURRENT_SOURCE_DIR}/../../gooseneck_weld/install" ABSOLUTE)
-find_package(gooseneck_sdk 1.0 CONFIG REQUIRED
+find_package(gooseneck_sdk 1.2 CONFIG REQUIRED
   PATHS "${_gooseneck_sdk_prefix}" NO_DEFAULT_PATH)
 
 add_executable(weld_seam_node src/weld_seam_node.cpp)

@@ -33,6 +33,7 @@ struct Offset {
 struct Options {
  double clearance = 30;
  bool jointBisectors = false;
+ bool fixedWorkpieceX = false;
  // Signed correction from the original bisector: positive tilts physical body
  // toward the base normal, independent of the chosen tool X/Z signs.
  double bodyTiltDegrees = 0;
@@ -145,7 +146,19 @@ inline Trajectory makeTrajectory(const Samples& samples,
 
  // bodySign 将工具 +Z 转为物理枪体方向；默认 +Z 从枪体指向 TCP。
  const double bodySign=options.positiveBodyZ?1:-1;
- const V transverse=unit(p[4]-p[3]);
+ // New fixed-X mode uses the fitted green base/yellow front intersection,
+ // never the noisy chord between two measured corner points. Legacy modes
+ // deliberately retain their old chord for reproducible comparisons.
+ V transverse=unit(p[4]-p[3]);
+ if(options.fixedWorkpieceX){
+  transverse=unit(front.cross(base));
+  if(transverse.dot(along)<0)transverse=transverse*(-1);
+  if(options.sideLeanDegrees!=0)
+   throw std::invalid_argument("固定交线X模式要求side_lean_deg=0；沿X左右倾斜与固定工具X不能同时满足");
+  for(const auto& offset:options.offsets)
+   if(offset.angles.y!=0||offset.angles.z!=0)
+    throw std::invalid_argument("固定交线X模式要求各点pitch/yaw=0；请用roll绕固定X调枪角，或明确切换旧姿态模式");
+ }
  const V seamX=transverse*(options.positiveToolX?1:-1);
  // Take the bisector in the cross section perpendicular to the transverse seam.
  const V baseNormal=unit(base-seamX*base.dot(seamX));
