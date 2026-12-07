@@ -2,6 +2,7 @@
 
 #include <pcl/point_cloud.h>
 #include <pcl/point_types.h>
+#include <pcl/io/ply_io.h>
 #include <pcl/visualization/pcl_visualizer.h>
 
 #include <vtkRenderWindow.h>
@@ -65,6 +66,8 @@ struct Options {
     std::string serial;
     std::filesystem::path save_dir = "./snapshots";
     std::filesystem::path snapshot_manifest;
+    std::filesystem::path input_ply;
+    bool save_full_cloud = false;
     int discovery_timeout_ms = 3000;
     int discovery_attempts = 10;
     int retry_interval_ms = 1000;
@@ -108,6 +111,8 @@ std::string help()
         "  --max-display-points N        Display decimation limit (default: 300000)\n"
         "  --save-dir DIR                S-key snapshot directory (default: ./snapshots)\n"
         "  --snapshot-manifest FILE      Write last saved PLY/ROI for operator setup\n"
+        "  --input-ply FILE              Offline ROI editor; NEVER connects camera; S saves bounds only\n"
+        "  --save-full-cloud true|false  Camera S saves complete frame for multi-ROI (default: false)\n"
         "  --ascii                       Save ASCII PLY; binary is default\n"
         "  --depth-min-mm N --depth-max-mm N\n"
         "  --gain F --exposure F --frame-time F\n"
@@ -180,6 +185,10 @@ Options parseOptions(int argc, char** argv)
             options.save_dir = requireValue(i, argc, argv);
         } else if (arg == "--snapshot-manifest") {
             options.snapshot_manifest = requireValue(i, argc, argv);
+        } else if (arg == "--input-ply") {
+            options.input_ply = requireValue(i, argc, argv);
+        } else if (arg == "--save-full-cloud") {
+            options.save_full_cloud = parseBool(requireValue(i, argc, argv));
         } else if (arg == "--ascii") {
             options.binary_ply = false;
         } else if (arg == "--depth-min-mm") {
@@ -1044,7 +1053,7 @@ void runViewer(const Options& options)
                 &intrinsics, nullptr, nullptr, true);
             const std::size_t original_points =
                 static_cast<std::size_t>(pointcloud.size());
-            const std::size_t saved_points = roi_controls.bounds.enabled
+            const std::size_t saved_points = roi_controls.bounds.enabled && !options.save_full_cloud
                 ? filterPointcloudInPlace(pointcloud, roi_controls.bounds)
                 : original_points;
             if (saved_points == 0) {
@@ -1072,6 +1081,7 @@ void runViewer(const Options& options)
                     }
                     const auto& roi = roi_controls.bounds;
                     manifest << "ply: " << path.string() << '\n'
+                             << "full_cloud_saved: " << (options.save_full_cloud ? "true" : "false") << '\n'
                              << "roi.enable: " << (roi.enabled ? "true" : "false") << '\n'
                              << "roi.min_x: " << roi.min_x << '\n'
                              << "roi.max_x: " << roi.max_x << '\n'
@@ -1089,6 +1099,103 @@ void runViewer(const Options& options)
     }
 }
 
+void runOfflineRoiEditor(const Options& options)
+{
+    // This branch runs before discover()/getCameraPtr(): no camera/network API.
+    pcl::PointCloud<pcl::PointXYZ> source;
+    if (pcl::io::loadPLYFile(options.input_ply.string(), source) < 0 || source.empty()) {
+        throw std::runtime_error("Cannot load non-empty PLY: " + options.input_ply.string());
+    }
+    if (options.snapshot_manifest.empty()) {
+        throw std::invalid_argument("--input-ply requires --snapshot-manifest");
+    }
+    std::vector<cs::float3> vertices;
+    vertices.reserve(source.size());
+    for (const auto& point : source) {
+        cs::float3 vertex;
+        vertex.x = point.x; vertex.y = point.y; vertex.z = point.z;
+        if (validPoint(vertex)) vertices.push_back(vertex);
+    }
+    RoiControls controls;
+    controls.bounds = options.roi;
+    controls.bounds.enabled = true;
+    controls.step_mm = options.roi_step_mm;
+    controls.fit_requested = !controls.bounds.initialized;
+    processRoiRequests(controls, vertices);
+    auto viewer = pcl::make_shared<pcl::visualization::PCLVisualizer>("Offline PLY ROI - NO CAMERA");
+    viewer->setBackgroundColor(0.04, 0.04, 0.06);
+    viewer->addCoordinateSystem(100.0);
+    viewer->addText("Offline PLY | S:save ROI bounds (source unchanged) Q:quit", 10, 10, 14,
+                    1.0, 1.0, 1.0, "help");
+    viewer->addText("T:ROI B:fit D:clear X/Y/Z:axis N/M:min/max [ ]:adjust , .:step", 10, 32, 12,
+                    0.9, 0.9, 0.3, "keys");
+    viewer->addText(roiSummary(controls.bounds), 10, 54, 14, 0.3, 1.0, 0.4, "roi_status");
+    viewer->addText("Edit X MIN", 10, 76, 14, 0.4, 0.9, 1.0, "edit");
+    viewer->registerKeyboardCallback(keyboardCallback, &controls);
+    if (viewer->getRenderWindow() && viewer->getRenderWindow()->GetInteractor()) {
+        viewer->getRenderWindow()->GetInteractor()->Initialize();
+    }
+    if (options.fullscreen && viewer->getRenderWindow()) {
+        auto window = viewer->getRenderWindow();
+        const int* screen = window->GetScreenSize();
+        if (screen && screen[0] > 0 && screen[1] > 0) {
+            window->SetPosition(0, 0);
+            window->SetSize(screen[0], screen[1]);
+        }
+    }
+    bool cloud_added = false, box_exists = false;
+    std::size_t displayed_revision = std::numeric_limits<std::size_t>::max();
+    std::size_t cloud_revision = std::numeric_limits<std::size_t>::max();
+    while (!g_stop_requested.load() && !viewer->wasStopped()) {
+        processRoiRequests(controls, vertices);
+        if (!cloud_added || cloud_revision != controls.revision) {
+            std::size_t count = 0;
+            auto display = makeDisplayCloud(vertices, controls.bounds, options.max_display_points, count);
+            if (!cloud_added) {
+                viewer->addPointCloud<pcl::PointXYZRGB>(display, "offline_cloud");
+                viewer->setPointCloudRenderingProperties(pcl::visualization::PCL_VISUALIZER_POINT_SIZE,
+                                                         options.point_size, "offline_cloud");
+                viewer->resetCamera();
+                cloud_added = true;
+            } else {
+                viewer->updatePointCloud<pcl::PointXYZRGB>(display, "offline_cloud");
+            }
+            cloud_revision = controls.revision;
+            updateRoiBox(viewer, controls, box_exists, displayed_revision);
+            viewer->updateText(roiSummary(controls.bounds) + " | points " + std::to_string(count),
+                               10, 54, "roi_status");
+        }
+        viewer->updateText(std::string("Edit ") + axisName(controls.selected_axis) + " " +
+                           limitName(controls.selected_limit) + " | step " +
+                           roiValue(controls.step_mm, 2) + " mm", 10, 76, "edit");
+        processViewerEvents(viewer, 10);
+        // Apply pending keyboard edits before saving the manifest, as in live mode.
+        processRoiRequests(controls, vertices);
+        if (g_save_requested.exchange(false)) {
+            std::size_t retained = 0;
+            for (const auto& point : vertices) if (pointInsideRoi(point, controls.bounds)) ++retained;
+            if (!controls.bounds.enabled || retained == 0) {
+                std::cerr << "ROI disabled/empty; bounds not saved. Press T/B and adjust.\n";
+                continue;
+            }
+            const auto temporary = options.snapshot_manifest.string() + ".tmp";
+            std::ofstream manifest(temporary, std::ios::trunc);
+            if (!manifest) throw std::runtime_error("Cannot write ROI manifest");
+            const auto& roi = controls.bounds;
+            manifest << std::setprecision(9)
+                     << "ply: " << std::quoted(std::filesystem::absolute(options.input_ply).string()) << '\n'
+                     << "offline_roi_editor: true\nroi.enable: true\n"
+                     << "roi.min_x: " << roi.min_x << '\n' << "roi.max_x: " << roi.max_x << '\n'
+                     << "roi.min_y: " << roi.min_y << '\n' << "roi.max_y: " << roi.max_y << '\n'
+                     << "roi.min_z: " << roi.min_z << '\n' << "roi.max_z: " << roi.max_z << '\n';
+            manifest.close();
+            if (!manifest) throw std::runtime_error("ROI manifest write failed");
+            std::filesystem::rename(temporary, options.snapshot_manifest);
+            std::cout << "Saved ROI bounds only; original PLY unchanged: " << options.input_ply << '\n';
+        }
+    }
+}
+
 }  // namespace
 
 int main(int argc, char** argv)
@@ -1097,7 +1204,9 @@ int main(int argc, char** argv)
     std::signal(SIGTERM, signalHandler);
     std::cout << std::unitbuf;
     try {
-        runViewer(parseOptions(argc, argv));
+        const auto options = parseOptions(argc, argv);
+        if (!options.input_ply.empty()) runOfflineRoiEditor(options);
+        else runViewer(options);
         return 0;
     } catch (const std::exception& exception) {
         std::cerr << "Error: " << exception.what() << "\n\n" << help();

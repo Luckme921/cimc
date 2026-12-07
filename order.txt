@@ -1068,3 +1068,16 @@ python3 x86_weld_seam_test/tests/spot_weld_regression.py \
 # ABB开发者必须按首末安全、中间逐点点焊解释，逐点停稳起/熄弧，点间移动不带弧。
 # 点间路径和枪体避碰仍由ABB侧验证；不得将此点列直接作为连续带弧焊接轨迹。
 # 尚未进行真实硬件验证。
+
+# 20. 点焊离线多 ROI（同一次拍照的完整 PLY）
+source /opt/ros/humble/setup.bash
+source ~/x86_ros2_ws/install/setup.bash
+ros2 launch cimc camera_weld_operator_abb.launch.py workflow_mode:=offline
+# 波纹板参数 → 路径模式 spot_weld。工件与系统公共设置 → 点云与 ROI → 选择历史 PLY。
+# 勾选“启用多 ROI 离线预览”。若用实时相机，先勾选再预览并按 S 保存完整一帧，Q 退出。
+# “在已选 PLY 中画一个区域” → B 适配全云 → X/Y/Z 选轴，N/M 选下/上界，[ ] 调整。
+# S 回填数值，Q 返回，点“加入区域列表”。对同一 PLY 重复画第二区，或直接输入毫米边界。
+# 底部“用当前参数离线预览”（Ctrl+Enter）。结果窗口显示第一个成功区域；
+# 返回“复核与启动”，双击历史列表的另一条查看第二区。每个区域都有独立 CSV、PLY、日志。
+# “保存离线分区并退出”只保存区域列表到 src/cimc/config/operator_roi_profiles.yaml。
+# 本次点焊模式和偏移只用于预览；现场单 ROI 配置仍由原来的确认流程管理。

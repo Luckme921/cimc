@@ -15,6 +15,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -29,6 +30,11 @@ except ModuleNotFoundError:
     # The manual launch also executes this source file directly.
     from weld_algorithm import (BACKENDS, GOOSENECK_DEFAULTS, GOOSENECK_FIELDS,
                                 GOOSENECK_ROLES, preview_command, validate_gooseneck)
+
+try:
+    from cimc.weld_roi_batch import BOUND_KEYS, profile_text, run_roi_batch, validate_regions
+except ModuleNotFoundError:
+    from weld_roi_batch import BOUND_KEYS, profile_text, run_roi_batch, validate_regions
 
 
 GROUP_DEFAULTS = {
@@ -166,6 +172,33 @@ def maximize_window(window):
             window.geometry(f'{window.winfo_screenwidth()}x{window.winfo_screenheight()}+0+0')
     window.lift()
     window.focus_force()
+
+
+def scrollable_page(notebook, title):
+    """Constrain requested height so a long form cannot push actions off screen."""
+    frame = ttk.Frame(notebook)
+    notebook.add(frame, text=title)
+    canvas = tk.Canvas(frame, height=180, width=400, highlightthickness=0,
+                       background='#f5f8fb')
+    vertical = ttk.Scrollbar(frame, orient='vertical', command=canvas.yview)
+    horizontal = ttk.Scrollbar(frame, orient='horizontal', command=canvas.xview)
+    vertical.pack(side='right', fill='y')
+    horizontal.pack(side='bottom', fill='x')
+    canvas.pack(fill='both', expand=True)
+    canvas.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+    content = ttk.Frame(canvas, padding=10)
+    inner = canvas.create_window((0, 0), window=content, anchor='nw')
+    def resize(_event=None):
+        canvas.itemconfigure(inner, width=max(canvas.winfo_width(), content.winfo_reqwidth()))
+        canvas.configure(scrollregion=canvas.bbox('all'))
+    content.bind('<Configure>', resize)
+    canvas.bind('<Configure>', resize)
+    # Local binding, not bind_all: don't steal wheel events from result tables.
+    frame.bind('<Enter>', lambda _e: canvas.focus_set())
+    canvas.bind('<Button-4>', lambda _e: canvas.yview_scroll(-3, 'units'))
+    canvas.bind('<Button-5>', lambda _e: canvas.yview_scroll(3, 'units'))
+    canvas.bind('<MouseWheel>', lambda e: canvas.yview_scroll(-int(e.delta / 120), 'units'))
+    return content
 
 
 def result_preview_command(path):
@@ -524,6 +557,11 @@ class SetupWindow:
         self.original_text = config_path.read_text(encoding='utf-8')
         self.original_hash = hashlib.sha256(self.original_text.encode()).hexdigest()
         self.original = active_overrides(self.original_text)
+        self.roi_profile_path = workspace / 'src/cimc/config/operator_roi_profiles.yaml'
+        self.roi_profile_original = (self.roi_profile_path.read_text(encoding='utf-8')
+                                     if self.roi_profile_path.is_file() else '')
+        profile = yaml.safe_load(self.roi_profile_original) or {}
+        self.roi_regions = validate_regions(profile['regions']) if profile.get('regions') else []
         self.goose_profile_loaded = any(key.startswith('gooseneck.') for key in self.original)
         self.camera_original_text = camera_path.read_text(encoding='utf-8')
         self.camera_hash = hashlib.sha256(self.camera_original_text.encode()).hexdigest()
@@ -537,8 +575,9 @@ class SetupWindow:
         except (ValueError, OSError):
             # Let the operator select a repaired file in the calibration tab.
             self.initial_matrix_hash = None
-        self.session = workspace / 'operator_sessions' / time.strftime('%Y%m%d_%H%M%S')
-        self.session.mkdir(parents=True, exist_ok=True)
+        sessions = workspace / 'operator_sessions'
+        sessions.mkdir(parents=True, exist_ok=True)
+        self.session = Path(tempfile.mkdtemp(prefix=time.strftime('%Y%m%d_%H%M%S_'), dir=sessions))
         self.manifest = self.session / 'viewer_snapshot.yaml'
         self.viewer_log = self.session / 'live_viewer.log'
         self.ply = None
@@ -606,6 +645,19 @@ class SetupWindow:
         self.matrix_verified = tk.BooleanVar(value=False)
         self.verified_matrix_digest = None
 
+        self.multi_roi = tk.BooleanVar(value=offline_only and profile.get('enabled', False))
+        self.region_name = tk.StringVar(value='ROI_1')
+        self.region_vars = {key: tk.StringVar(value=self.vars[key].get()) for key in BOUND_KEYS}
+        # Pack the dock FIRST, outside the expandable notebook. A notebook's
+        # natural height must never consume the last pixels before these buttons.
+        self.action_dock = ttk.Frame(self.root, padding=(18, 8, 18, 10))
+        self.action_dock.pack(side='bottom', fill='x')
+        footer = ttk.Frame(self.action_dock)
+        footer.pack(fill='x')
+        self.status = tk.StringVar(value='先选择历史 PLY，再点击下方离线预览；无需连接硬件。')
+        ttk.Label(self.action_dock, textvariable=self.status, style='Muted.TLabel',
+                  wraplength=1000).pack(anchor='w', pady=(5, 0))
+
         outer = ttk.Frame(self.root, padding=18)
         outer.pack(fill='both', expand=True)
         header = tk.Frame(outer, background='#102a3b', padx=22, pady=15)
@@ -633,22 +685,17 @@ class SetupWindow:
         capture_tab = ttk.Frame(tabs, padding=16)
         offset_tab = ttk.Frame(tabs, padding=16)
         goose_tab = ttk.Frame(tabs)
-        review_tab = ttk.Frame(tabs, padding=16)
         tabs.add(capture_tab, text='  1  工件与系统公共设置  ')
         tabs.add(offset_tab, text='  2  波纹板参数  ')
         tabs.add(goose_tab, text='  3  鹅颈槽参数  ')
-        tabs.add(review_tab, text='  4  复核与启动  ')
+        review_tab = scrollable_page(tabs, '  4  复核与启动  ')
 
         capture_pages = ttk.Notebook(capture_tab)
         capture_pages.pack(fill='both', expand=True)
-        system_page = ttk.Frame(capture_pages, padding=10)
-        roi_page = ttk.Frame(capture_pages, padding=10)
-        camera_page = ttk.Frame(capture_pages, padding=10)
-        handeye_tab = ttk.Frame(capture_pages, padding=10)
-        capture_pages.add(system_page, text='  工件选择与公共信息  ')
-        capture_pages.add(roi_page, text='  点云与 ROI  ')
-        capture_pages.add(camera_page, text='  相机成像参数  ')
-        capture_pages.add(handeye_tab, text='  手眼标定 / TCP  ')
+        system_page = scrollable_page(capture_pages, '  工件选择与公共信息  ')
+        roi_page = scrollable_page(capture_pages, '  点云与 ROI  ')
+        camera_page = scrollable_page(capture_pages, '  相机成像参数  ')
+        handeye_tab = scrollable_page(capture_pages, '  手眼标定 / TCP  ')
         capture = ttk.LabelFrame(roi_page, text='点云来源', padding=12)
         capture.pack(fill='x', pady=(0, 12))
         ttk.Button(capture, text='实时预览相机并画 ROI',
@@ -676,6 +723,7 @@ class SetupWindow:
                           width=18).grid(row=row, column=col, padx=(0, 14), sticky='w')
         ttk.Label(roi_box, text='-inf / inf = 该方向不裁剪。历史 PLY 若已裁剪，也会再次应用这里的算法 ROI。',
                   style='Muted.TLabel').grid(row=5, column=0, columnspan=3, sticky='w', pady=(8, 0))
+        self.build_multi_roi_panel(roi_page)
 
         camera_box = ttk.LabelFrame(camera_page, text='ROS 相机配置 · camera.yaml', padding=14)
         camera_box.pack(fill='x')
@@ -693,10 +741,8 @@ class SetupWindow:
 
         offset_pages = ttk.Notebook(offset_tab)
         offset_pages.pack(fill='both', expand=True)
-        common_page = ttk.Frame(offset_pages, padding=10)
-        point_page = ttk.Frame(offset_pages, padding=10)
-        offset_pages.add(common_page, text='  姿态与路径参数  ')
-        offset_pages.add(point_page, text='  波纹板分类点位偏移  ')
+        common_page = scrollable_page(offset_pages, '  姿态与路径参数  ')
+        point_page = scrollable_page(offset_pages, '  波纹板分类点位偏移  ')
         goose_canvas = tk.Canvas(goose_tab, highlightthickness=0, background='#f5f8fb')
         goose_scroll = ttk.Scrollbar(goose_tab, orient='vertical', command=goose_canvas.yview)
         goose_scroll.pack(side='right', fill='y')
@@ -875,18 +921,16 @@ class SetupWindow:
         ttk.Button(review_tab, text='打开选中历史结果', command=self.open_history).pack(
             anchor='w', pady=(8, 0))
 
-        footer = ttk.Frame(outer)
-        footer.pack(fill='x', pady=(14, 0))
         ttk.Button(footer, text='取消本次启动', command=self.cancel).pack(side='left')
-        self.preview_button = ttk.Button(footer, text='用当前参数离线预览', command=self.preview)
+        self.preview_button = ttk.Button(footer, text='用当前参数离线预览',
+                                         style='Accent.TButton', command=self.preview)
         self.preview_button.pack(side='right', padx=(8, 0))
         self.approve_button = ttk.Button(footer, text=('保存配置并结束离线验证' if self.offline_only else
                                          '确认配置并启动自动链路'),
                                          style='Accent.TButton', command=self.approve)
         self.approve_button.pack(side='right', padx=(8, 0))
-        self.status = tk.StringVar(value='当前配置尚未改动；需要调整时先选点云，再预览。')
-        ttk.Label(outer, textvariable=self.status, style='Muted.TLabel',
-                  wraplength=1000).pack(anchor='w', pady=(8, 0))
+        self.multi_roi.trace_add('write', self.mark_changed)
+        self.root.bind('<Control-Return>', lambda _event: self.preview())
         for key, variable in self.vars.items():
             variable.trace_add('write', self.backend_changed if key == 'pipeline.algorithm' else self.mark_changed)
         for variable in self.camera_vars.values():
@@ -897,6 +941,125 @@ class SetupWindow:
         if self.vars['pipeline.algorithm'].get() == 'gooseneck' and not self.goose_profile_loaded:
             self.backend_changed()
         self.update_review()
+
+    def build_multi_roi_panel(self, parent):
+        box = ttk.LabelFrame(parent, text='多 ROI · 同一 PLY 分别生成 / 仅离线，不发送 ABB', padding=12)
+        box.pack(fill='x', pady=(12, 0))
+        ttk.Checkbutton(box, text='启用多 ROI 离线预览（忽略上方单 ROI；每区独立输出）',
+                        variable=self.multi_roi).pack(anchor='w')
+        ttk.Label(box, text='拍照只需一帧完整 PLY；已裁掉的点无法恢复。每个区域必须保留足够的底面/侧面支撑。'
+                  '这里的区域不会覆盖上方单 ROI，也不会合成跨夹具的机器人轨迹。',
+                  wraplength=900, style='Safety.TLabel').pack(anchor='w', pady=6)
+        buttons = ttk.Frame(box)
+        buttons.pack(fill='x')
+        ttk.Button(buttons, text='在已选 PLY 中画一个区域', command=self.open_roi_editor).pack(side='left')
+        ttk.Button(buttons, text='复制上方单 ROI 到编辑框', command=self.copy_single_roi).pack(side='left', padx=8)
+        fields = ttk.Frame(box)
+        fields.pack(fill='x', pady=6)
+        ttk.Label(fields, text='区域名').grid(row=0, column=0, sticky='w')
+        ttk.Entry(fields, textvariable=self.region_name, width=16).grid(row=0, column=1, sticky='w')
+        for row, axis in enumerate('xyz', 1):
+            ttk.Label(fields, text=f'{axis.upper()} min / max (mm)').grid(row=row, column=0, sticky='w')
+            for col, bound in enumerate(('min', 'max'), 1):
+                ttk.Entry(fields, textvariable=self.region_vars[f'roi.{bound}_{axis}'], width=16).grid(
+                    row=row, column=col, padx=(0, 10), pady=2)
+        actions = ttk.Frame(box)
+        actions.pack(fill='x', pady=4)
+        for label, command in (('加入区域列表', self.add_region), ('更新选中区域', self.update_region),
+                               ('载入选中区域', self.load_region), ('删除选中区域', self.delete_region)):
+            ttk.Button(actions, text=label, command=command).pack(side='left', padx=(0, 6))
+        self.region_list = tk.Listbox(box, height=4, exportselection=False)
+        self.region_list.pack(fill='x', pady=5)
+        self.region_list.bind('<Double-Button-1>', lambda _e: self.load_region())
+        self.refresh_regions()
+        ttk.Label(box, text='操作：画区后 S 保存、Q 退出 → 加入区域列表 → 画第二区 → 加入列表 → '
+                  '底部“用当前参数离线预览”。成功结果按区域列在“复核与启动”的历史列表。'
+                  '最终保存仅将分区写入 operator_roi_profiles.yaml；自动链路仍只使用 weld_seam.yaml 的单 ROI。',
+                  wraplength=900, style='Muted.TLabel').pack(anchor='w', pady=(4, 0))
+
+    def batch_enabled(self):
+        return hasattr(self, 'multi_roi') and self.multi_roi.get()
+
+    def batch_profile_changes(self):
+        if not hasattr(self, 'roi_profile_path') or not self.offline_only:
+            return False
+        old = yaml.safe_load(self.roi_profile_original) or {}
+        return profile_text(self.batch_enabled(), self.roi_regions) != profile_text(
+            old.get('enabled', False), old.get('regions', []))
+
+    def copy_single_roi(self):
+        for key, var in self.region_vars.items():
+            var.set(self.vars[key].get())
+
+    def edited_region(self):
+        return {'name': self.region_name.get().strip(),
+                **{key: var.get().strip() for key, var in self.region_vars.items()}}
+
+    def refresh_regions(self):
+        self.region_list.delete(0, 'end')
+        for region in self.roi_regions:
+            self.region_list.insert('end', region['name'] + '   ' + '  '.join(
+                f'{axis.upper()}[{region[f"roi.min_{axis}"]}, {region[f"roi.max_{axis}"]}]'
+                for axis in 'xyz'))
+
+    def add_region(self):
+        try:
+            self.roi_regions = validate_regions(self.roi_regions + [self.edited_region()])
+            self.refresh_regions()
+            self.region_name.set(next(f'ROI_{i}' for i in range(1, 10)
+                                     if f'ROI_{i}' not in {r['name'] for r in self.roi_regions}))
+            self.mark_changed()
+        except (ValueError, KeyError) as exc:
+            messagebox.showerror('区域未加入', str(exc), parent=self.root)
+
+    def selected_region(self):
+        selection = self.region_list.curselection()
+        if not selection:
+            raise ValueError('请先在区域列表选中一项')
+        return selection[0]
+
+    def update_region(self):
+        try:
+            regions = list(self.roi_regions)
+            regions[self.selected_region()] = self.edited_region()
+            self.roi_regions = validate_regions(regions)
+            self.refresh_regions()
+            self.mark_changed()
+        except (ValueError, KeyError) as exc:
+            messagebox.showerror('区域未更新', str(exc), parent=self.root)
+
+    def load_region(self):
+        try:
+            region = self.roi_regions[self.selected_region()]
+            self.region_name.set(region['name'])
+            for key, var in self.region_vars.items():
+                var.set(region[key])
+        except ValueError as exc:
+            messagebox.showinfo('载入区域', str(exc), parent=self.root)
+
+    def delete_region(self):
+        try:
+            del self.roi_regions[self.selected_region()]
+            self.refresh_regions()
+            self.mark_changed()
+        except ValueError as exc:
+            messagebox.showinfo('删除区域', str(exc), parent=self.root)
+
+    def open_roi_editor(self):
+        if self.viewer_running or self.ply is None or not self.ply.is_file():
+            messagebox.showinfo('先选择完整点云', '请先选择历史 PLY 或保存一帧完整点云，且关闭已有预览。', parent=self.root)
+            return
+        exe = self.workspace / 'x86_chishine_live_viewer/build/chishine_live_viewer'
+        command = [str(exe), '--input-ply', str(self.ply.resolve()), '--fullscreen', 'true',
+                   '--snapshot-manifest', str(self.manifest), '--max-display-points', '150000',
+                   '--roi', 'true']
+        try:
+            region = validate_regions([self.edited_region()])[0]
+            for key in BOUND_KEYS:
+                command += ['--' + key.replace('.', '-').replace('_', '-'), region[key]]
+            self.start_viewer(command, offline_editor=True)
+        except Exception as exc:
+            messagebox.showerror('离线画区失败', str(exc), parent=self.root)
 
     def mark_changed(self, *_args):
         self.preview_signature = None
@@ -977,6 +1140,11 @@ class SetupWindow:
             self.matrix_info.set(f'标定矩阵不可用：{exc}')
 
     def update_review(self):
+        if self.batch_enabled() and self.offline_only:
+            self.approve_button.configure(text='保存离线分区并退出')
+        else:
+            self.approve_button.configure(text=('保存配置并结束离线验证' if self.offline_only else
+                                               '确认配置并启动自动链路'))
         if hasattr(self, 'path_mode_help'):
             self.path_mode_help.set(MODE_HELP.get(self.vars['path.mode'].get(), '未知路径模式'))
         if hasattr(self, 'algorithm_scope'):
@@ -986,21 +1154,25 @@ class SetupWindow:
             changes = self.changes()
             camera_changes = self.camera_changes()
             handeye_changes, _matrix, matrix_digest = self.handeye_changes()
+            profile_changed = self.batch_profile_changes()
         except (ValueError, KeyError, OSError) as exc:
             self.pending.set(f'输入尚未有效：{exc}')
             self.approve_button.configure(state='disabled')
             return
-        if changes or camera_changes or handeye_changes:
+        if changes or camera_changes or handeye_changes or profile_changed:
             weld_names = '、'.join(changes) if changes else '无'
             camera_names = '、'.join(camera_changes) if camera_changes else '无'
             self.pending.set(
                 f'相机待写入 {len(camera_changes)} 项：{camera_names}\n'
                 f'焊缝待写入 {len(changes)} 项：{weld_names}\n'
                 f'手眼待写入 {len(handeye_changes)} 项：{", ".join(handeye_changes) if handeye_changes else "无"}\n'
+                f'离线分区列表：{"待保存" if profile_changed else "未改动"}；'
                 '只有最终确认后才写入相应 src 配置 YAML。')
         else:
             self.pending.set('当前输入与启动时三份 YAML 一致；确认时不会重写配置文件。')
-        preview_needed = bool(changes or self.ply is not None)
+        preview_needed = bool(changes or self.ply is not None or self.batch_enabled())
+        if self.batch_enabled():
+            self.pending.set('多区结果使用当前输入。确认仅保存分区列表，现场算法、相机和手眼 YAML 保持原值。')
         try:
             preview_current = self.preview_signature == self.signature(
                 changes, camera_changes, handeye_changes, matrix_digest)
@@ -1008,7 +1180,12 @@ class SetupWindow:
             self.pending.set(f'已选点云文件不可用：{exc}')
             self.approve_button.configure(state='disabled')
             return
-        if preview_needed and not preview_current:
+        if self.batch_enabled() and not self.offline_only:
+            self.approve_button.configure(state='disabled')
+            self.preview_info.set('多 ROI 本次仅离线生成/预览，不启动自动链路；保存分区请使用 workflow_mode:=offline。'
+                                  '要按原方式自动运行，请取消多 ROI 勾选。')
+            self.warning_info.set('不合并两区轨迹，不跨夹具发送 ABB 点位。')
+        elif preview_needed and not preview_current:
             self.approve_button.configure(state='disabled')
             self.preview_info.set('当前输入尚未通过离线预览；请先用最新值生成结果，再确认。')
             self.warning_info.set('')
@@ -1025,7 +1202,7 @@ class SetupWindow:
             self.approve_button.configure(state='normal')
             if preview_current and self.preview_rows is not None:
                 self.preview_info.set(
-                    f'当前输入已预览：{len(self.preview_rows)} 个轨迹点；'
+                    f'当前输入已预览：{getattr(self, "batch_summary", "") or str(len(self.preview_rows)) + " 个轨迹点"}；'
                     f'结果在 {self.preview_result_ply}。')
                 self.warning_info.set('\n'.join(self.preview_warnings))
             else:
@@ -1140,18 +1317,26 @@ class SetupWindow:
             command = viewer_command(
                 exe, camera_save_directory(camera_params), self.manifest,
                 camera_params, roi_values)
-            self.viewer_manifest_time = (
-                self.manifest.stat().st_mtime_ns if self.manifest.is_file() else None)
-            self.viewer_saved_this_run = False
-            self.status.set('请在点云窗口按 T/B、X/Y/Z、N/M、[ ] 调 ROI；按 S 后这里会自动回填，按 Q 退出。')
-            with self.viewer_log.open('w', encoding='utf-8') as log:
-                self.viewer_process = subprocess.Popen(
-                    command, env=camera_direct_environment(),
-                    stdout=log, stderr=subprocess.STDOUT)
-            self.viewer_running = True
-            self.root.after(200, self.poll_viewer)
+            if self.batch_enabled():
+                command += ['--save-full-cloud', 'true']
+            self.start_viewer(command, offline_editor=False)
         except Exception as exc:
             messagebox.showerror('相机预览失败', str(exc))
+
+    def start_viewer(self, command, offline_editor=False):
+        self.viewer_manifest_time = (self.manifest.stat().st_mtime_ns
+                                     if self.manifest.is_file() else None)
+        self.viewer_saved_this_run = False
+        self.viewer_is_roi_editor = offline_editor
+        self.status.set('点云窗口：T/B、X/Y/Z、N/M、[ ] 调 ROI；S 回填编辑框，Q 退出后加入区域列表。'
+                        if offline_editor else
+                        ('多 ROI：S 保存完整一帧（不裁剪），Q 退出后在同一 PLY 上分别画区。'
+                         if self.batch_enabled() else 'S 保存当前 ROI 点云并回填，Q 退出后可离线预览。'))
+        with self.viewer_log.open('w', encoding='utf-8') as log:
+            self.viewer_process = subprocess.Popen(command, env=camera_direct_environment(),
+                                                   stdout=log, stderr=subprocess.STDOUT)
+        self.viewer_running = True
+        self.root.after(200, self.poll_viewer)
 
     def import_viewer_snapshot(self):
         if not self.manifest.is_file():
@@ -1167,11 +1352,15 @@ class SetupWindow:
         self.viewer_saved_this_run = True
         self.ply = ply
         self.ply_label.configure(text=f'已保存：{ply}')
+        destination = (self.region_vars if getattr(self, 'viewer_is_roi_editor', False)
+                       or (self.batch_enabled() and data.get('full_cloud_saved')) else self.vars)
         for key in ROI_KEYS:
-            if key in data:
-                self.vars[key].set(str(data[key]).lower())
+            if key in data and key in destination:
+                destination[key].set(str(data[key]).lower())
         self.preview_signature = None
-        self.status.set('按 S 保存的 ROI 已回填到表单；按 Q 退出点云窗口后可离线生成结果。')
+        self.status.set('ROI 已回填到多区编辑框，未自动加入列表；Q 退出后请点击“加入区域列表/更新选中区域”。'
+                        if destination is not self.vars else
+                        '按 S 保存的 ROI 已回填到表单；按 Q 退出点云窗口后可离线生成结果。')
         self.update_review()
 
     def poll_viewer(self):
@@ -1227,6 +1416,9 @@ class SetupWindow:
             messagebox.showinfo('预览历史', '请先选中一条历史预览。', parent=self.root)
             return
         item = self.preview_history[selected[0]]
+        if 'error' in item:
+            messagebox.showerror('区域提取失败', f"{item['error']}\n日志 {item['log']}", parent=self.root)
+            return
         if self.preview_window is not None and self.preview_window.window.winfo_exists():
             self.preview_window.window.destroy()
         self.preview_window = PreviewWindow(self.root, item['result_ply'], item['rows'])
@@ -1241,7 +1433,57 @@ class SetupWindow:
             file_identity = (str(self.ply.resolve()), stat.st_size, stat.st_mtime_ns)
         return (file_identity, tuple(sorted(changes.items())),
                 tuple(sorted((camera_changes or {}).items())),
-                tuple(sorted((handeye_changes or {}).items())), matrix_digest)
+                tuple(sorted((handeye_changes or {}).items())), matrix_digest,
+                self.batch_enabled(),
+                profile_text(True, self.roi_regions) if self.batch_enabled() else None)
+
+    def preview_batch(self, overrides, config_file, changes, camera_changes,
+                      handeye_changes, matrix_digest):
+        prefix = f'operator_preview_{self.preview_index:03d}'
+        report, manifest = run_roi_batch(
+            self.workspace, self.ply, self.session, prefix, overrides, self.roi_regions,
+            config_file, on_region=self.show_batch_progress)
+        self.batch_summary = ' / '.join(f'{r["name"]}: {r["points"]}点'
+                                        for r in report['regions'])
+        successful = []
+        for item in report['regions']:
+            if not item['success']:
+                self.history_listbox.insert('end', f'{prefix} · {item["name"]} · 失败，见 {item["log"]}')
+                self.preview_history.append({'error': item.get('error'), 'log': item['log']})
+                continue
+            result_ply = Path(item['result_ply'])
+            with Path(item['csv']).open(newline='', encoding='utf-8') as stream:
+                rows = list(csv.DictReader(stream))
+            history = {'result_ply': result_ply, 'rows': rows, 'region': item['roi'],
+                       'source_ply': self.ply, 'changes': dict(changes)}
+            self.preview_history.append(history)
+            self.history_listbox.insert('end', f'{prefix} · {item["name"]} · {len(rows)} 点 · '
+                                               f'{item["elapsed_ms"]} ms')
+            successful.append(history)
+        # Inspect a successful region even if another failed; never mark the
+        # entire batch approved on a partial success or reuse an old signature.
+        self.preview_warnings = [f'{r["name"]}: {w}' for r in report['regions']
+                                 for w in r.get('warnings', [])]
+        if successful:
+            first = successful[0]
+            self.preview_rows, self.preview_result_ply = first['rows'], first['result_ply']
+            if self.preview_window is not None and self.preview_window.window.winfo_exists():
+                self.preview_window.window.destroy()
+            self.preview_window = PreviewWindow(self.root, first['result_ply'], first['rows'])
+            if self.auto_open_result.get():
+                self.preview_window.open_ply(first['result_ply'])
+        if not report['success']:
+            raise RuntimeError('部分区域未成功；成功区域仍保留在预览历史。\n' + str(manifest) + '\n' +
+                               '\n'.join(f'{r["name"]}: {r.get("error", "")}'
+                                         for r in report['regions'] if not r['success']))
+        self.preview_signature = self.signature(changes, camera_changes, handeye_changes, matrix_digest)
+        self.status.set(f'多区完成：{self.batch_summary}；共 {report["elapsed_ms"]} ms。'
+                        f'各区独立结果见复核页预览历史；清单：{manifest}')
+        self.update_review()
+
+    def show_batch_progress(self, name):
+        self.status.set(f'正在离线处理 {name}，使用同一份原始 PLY；不会发送 ABB。')
+        self.root.update_idletasks()
 
     def preview(self):
         try:
@@ -1256,6 +1498,10 @@ class SetupWindow:
             prefix = f'operator_preview_{self.preview_index:03d}'
             config_file = yaml.safe_load(self.original_text)[
                 'weld_seam_node']['ros__parameters'].get('config_file', '')
+            if self.batch_enabled():
+                return self.preview_batch(overrides, config_file, changes, camera_changes,
+                                          handeye_changes, matrix_digest)
+            self.batch_summary = ''
             command = preview_command(self.workspace, self.ply, self.session,
                                       prefix, overrides, config_file)
             started = time.perf_counter()
@@ -1308,15 +1554,35 @@ class SetupWindow:
 
     def approve(self):
         try:
+            if self.batch_enabled() and not self.offline_only:
+                raise ValueError('本次多 ROI 仅离线生成/预览，不可启动自动链路。请用 offline 模式保存，或取消多 ROI 勾选。')
             if self.viewer_running:
                 raise ValueError('请先按 Q 关闭相机预览，释放相机连接')
             changes = self.changes()
             camera_changes = self.camera_changes()
             handeye_changes, _matrix, matrix_digest = self.handeye_changes()
-            if ((changes or self.ply is not None) and
+            if ((changes or self.ply is not None or self.batch_enabled()) and
                     self.preview_signature != self.signature(
                         changes, camera_changes, handeye_changes, matrix_digest)):
                 raise ValueError('已选择 PLY 或修改参数；必须针对当前数值成功预览后才能确认')
+            if self.batch_enabled():
+                current = (self.roi_profile_path.read_text(encoding='utf-8')
+                           if self.roi_profile_path.exists() else '')
+                if current != self.roi_profile_original:
+                    raise ValueError('离线分区配置已被其他程序修改，请重新打开窗口')
+                if not messagebox.askyesno('保存离线分区', f'{self.batch_summary}\n保存区域到 '
+                                           f'{self.roi_profile_path} 并退出？现场参数保持原值。',
+                                           parent=self.root):
+                    return
+                if self.batch_profile_changes():
+                    (self.session / 'operator_roi_profiles.before.yaml').write_text(current, encoding='utf-8')
+                    with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', delete=False,
+                                                     dir=self.roi_profile_path.parent) as temporary:
+                        temporary.write(profile_text(True, self.roi_regions))
+                    os.replace(temporary.name, self.roi_profile_path)
+                self.approved = True
+                self.root.destroy()
+                return
             if handeye_changes and (not self.matrix_verified.get() or
                                      self.verified_matrix_digest != matrix_digest):
                 raise ValueError('手眼参数已改变：须核对矩阵、方向和单位并勾选标定确认')
@@ -1331,6 +1597,10 @@ class SetupWindow:
                 raise ValueError('camera.yaml 在窗口打开后被修改；请重新启动以核对成像参数')
             if hashlib.sha256(handeye_text.encode()).hexdigest() != self.handeye_hash:
                 raise ValueError('handeye_bridge.yaml 在窗口打开后被修改；请重新启动以复核标定')
+            profile_changed = self.batch_profile_changes()
+            if profile_changed and ((self.roi_profile_path.read_text(encoding='utf-8')
+                                     if self.roi_profile_path.is_file() else '') != self.roi_profile_original):
+                raise ValueError('离线分区配置已被其他程序修改，请重新打开窗口')
             proposed_weld = replace_active_overrides(current_text, changes) if changes else current_text
             proposed_camera = replace_camera_parameters(camera_text, camera_changes) if camera_changes else camera_text
             proposed_handeye = (replace_handeye_parameters(handeye_text, handeye_changes)
@@ -1350,6 +1620,7 @@ class SetupWindow:
                      '确认启动自动链路？\n\n') +
                     f'相机配置 {self.camera_path}：{len(camera_changes)} 项\n'
                     f'焊缝配置 {self.config_path}：{len(changes)} 项\n'
+                    f'离线多区配置：{"待保存" if profile_changed else "未修改"}\n'
                     f'手眼配置 {self.handeye_path}：{len(handeye_changes)} 项\n'
                     f'矩阵：{self.handeye_vars["matrix_file"].get()}\n'
                     f'方向：{self.handeye_vars["matrix_direction"].get()}；'
@@ -1362,6 +1633,10 @@ class SetupWindow:
                     parent=self.root):
                 return
             plans = []
+            if profile_changed:
+                plans.append((self.roi_profile_path, self.roi_profile_original,
+                              profile_text(self.batch_enabled(), self.roi_regions),
+                              self.session / 'operator_roi_profiles.before.yaml'))
             if camera_changes:
                 plans.append((self.camera_path, camera_text, proposed_camera,
                               self.session / 'camera.before.yaml'))
@@ -1393,6 +1668,8 @@ class SetupWindow:
                     'preview_result_ply': (str(self.preview_result_ply)
                                            if preview_current and self.preview_result_ply else None),
                     'preview_points': preview_points,
+                    'offline_roi_regions': getattr(self, 'roi_regions', []),
+                    'multi_roi_enabled': self.batch_enabled(),
                     'config_sha256_after': hashlib.sha256(
                         self.config_path.read_bytes()).hexdigest(),
                     'camera_sha256_after': hashlib.sha256(

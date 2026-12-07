@@ -40,7 +40,7 @@ if(NOT CHISHINE_3DCAMERA_LIBRARY)
   endif()
 endif()
 
-find_package(PCL 1.10 REQUIRED COMPONENTS common visualization)
+find_package(PCL 1.10 REQUIRED COMPONENTS common io visualization)
 add_definitions(${PCL_DEFINITIONS})
 
 add_executable(chishine_live_viewer src/chishine_live_viewer.cpp)
