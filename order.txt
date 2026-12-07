@@ -1074,10 +1074,28 @@ source /opt/ros/humble/setup.bash
 source ~/x86_ros2_ws/install/setup.bash
 ros2 launch cimc camera_weld_operator_abb.launch.py workflow_mode:=offline
 # 波纹板参数 → 路径模式 spot_weld。工件与系统公共设置 → 点云与 ROI → 选择历史 PLY。
-# 勾选“启用多 ROI 离线预览”。若用实时相机，先勾选再预览并按 S 保存完整一帧，Q 退出。
+# 勾选“启用区域列表”。若用实时相机，先勾选再预览并按 S 保存完整一帧，Q 退出。
 # “在已选 PLY 中画一个区域” → B 适配全云 → X/Y/Z 选轴，N/M 选下/上界，[ ] 调整。
 # S 回填数值，Q 返回，点“加入区域列表”。对同一 PLY 重复画第二区，或直接输入毫米边界。
 # 底部“用当前参数离线预览”（Ctrl+Enter）。结果窗口显示第一个成功区域；
 # 返回“复核与启动”，双击历史列表的另一条查看第二区。每个区域都有独立 CSV、PLY、日志。
 # “保存离线分区并退出”只保存区域列表到 src/cimc/config/operator_roi_profiles.yaml。
 # 本次点焊模式和偏移只用于预览；现场单 ROI 配置仍由原来的确认流程管理。
+
+# 21. 双 ROI 点焊回传 / 按整次任务测速（人工确认后接真实 ABB 请求）
+ros2 launch cimc camera_weld_operator_abb.launch.py workflow_mode:=manual
+# 选择波纹板 corrugated、spot_weld，勾选“启用区域列表”。按上一节取完整一帧，
+# 依机器人应走的先后顺序加入两个彼此留有间隔的区域。保存过的分区可在列表中复用。
+# 先“用当前参数离线预览”，核对两区点序和跨夹具的退枪到进枪段，
+# 再“确认双区点焊并等待 ABB”。确认的焊缝参数在本次 operator_sessions/manual_*/weld_runtime.yaml；
+# 原现场 weld_seam.yaml 仍供固定夹具或单 ROI 工作流使用。
+# 节点就绪后，ABB 按原协议发送一条 START_CAPTURE（附拍照 TCP 位姿）。
+# 每个请求只拍一帧；两区都成功后，按区域列表顺序在同一个 BEGIN/P1…PN/END 内返回。
+# 每区均保留进枪、焊点、退枪。比如每区一个焊点时，P2/P5 为焊点，
+# P3/P4 是两区间退枪/进枪点。旧协议只传位姿，无焊接使能或区域标志。
+# 原 RAPID 中段 MoveL 使用 z1 时允许拐角过渡。首次只收点核对，勿依赖中途手动停止。
+# 若控制器按“所有中间点起弧”执行，不能直接用它焊这条双区轨迹。
+# 接收命令到工控机 sendall 返回的总时间：
+ros2 topic echo /abb/task_timing
+# 状态 message 给出实际两区的 P 序号范围，total_ms 是双区提取合计：
+ros2 topic echo /weld_seam/status --full-length

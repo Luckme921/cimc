@@ -2,6 +2,7 @@
 """Fixed-fixture or one-time operator-reviewed ABB perception workflow."""
 
 from pathlib import Path
+import tempfile
 import yaml
 
 from launch import LaunchDescription
@@ -104,10 +105,17 @@ def _select_mode(context, *args):
                     }.items())]
     preflight = _validate_abb_test_configuration(
         context, camera, weld, handeye, coordinator, receiver)
+    sessions = Path(context.perform_substitution(workspace)) / 'operator_sessions'
+    sessions.mkdir(parents=True, exist_ok=True)
+    runtime_weld = Path(tempfile.mkdtemp(prefix='manual_', dir=sessions)) / 'weld_runtime.yaml'
+    # Single ROI follows the original reviewed YAML. Only dual ROI replaces this
+    # session-local link atomically with the approved parameter snapshot.
+    runtime_weld.symlink_to(Path(context.perform_substitution(weld)).resolve(strict=True))
     setup = ExecuteProcess(
         cmd=['python3', PathJoinSubstitution([
                  workspace, 'src', 'cimc', 'cimc', 'weld_operator_setup.py']),
              workspace, weld, camera, handeye],
+        additional_env={'CIMC_RUNTIME_WELD_FILE': str(runtime_weld)},
         name='weld_operator_setup', output='screen')
     return preflight + [
         LogInfo(msg=(
@@ -120,7 +128,7 @@ def _select_mode(context, *args):
         RegisterEventHandler(OnProcessExit(
             target_action=setup,
             on_exit=lambda event, ctx: _manual_runtime(
-                ctx, event, camera, weld, handeye, coordinator,
+                ctx, event, camera, str(runtime_weld), handeye, coordinator,
                 echo, status_window, workspace))),
         setup,
     ]

@@ -953,12 +953,12 @@ class SetupWindow:
         self.update_review()
 
     def build_multi_roi_panel(self, parent):
-        box = ttk.LabelFrame(parent, text='多 ROI · 同一 PLY 分别生成 / 仅离线，不发送 ABB', padding=12)
+        box = ttk.LabelFrame(parent, text='同一帧多 ROI · 离线预览 / 双区点焊', padding=12)
         box.pack(fill='x', pady=(12, 0))
-        ttk.Checkbutton(box, text='启用多 ROI 离线预览（忽略上方单 ROI；每区独立输出）',
+        ttk.Checkbutton(box, text='启用区域列表（覆盖上方单 ROI，依列表顺序处理）',
                         variable=self.multi_roi).pack(anchor='w')
         ttk.Label(box, text='拍照只需一帧完整 PLY；已裁掉的点无法恢复。每个区域必须保留足够的底面/侧面支撑。'
-                  '这里的区域不会覆盖上方单 ROI，也不会合成跨夹具的机器人轨迹。',
+                  '人工启动支持两个分开的点焊区。确认前核对第一区退枪到第二区进枪的通道。',
                   wraplength=900, style='Safety.TLabel').pack(anchor='w', pady=6)
         buttons = ttk.Frame(box)
         buttons.pack(fill='x')
@@ -984,11 +984,22 @@ class SetupWindow:
         self.refresh_regions()
         ttk.Label(box, text='操作：画区后 S 保存、Q 退出 → 加入区域列表 → 画第二区 → 加入列表 → '
                   '底部“用当前参数离线预览”。成功结果按区域列在“复核与启动”的历史列表。'
-                  '最终保存仅将分区写入 operator_roi_profiles.yaml；自动链路仍只使用 weld_seam.yaml 的单 ROI。',
+                  'offline 保存供下次预览；人工启动的双区配置只在本次运行中生效。',
                   wraplength=900, style='Muted.TLabel').pack(anchor='w', pady=(4, 0))
 
     def batch_enabled(self):
         return hasattr(self, 'multi_roi') and self.multi_roi.get()
+
+    def dual_run_records(self):
+        regions = validate_regions(self.roi_regions)
+        if (len(regions) != 2 or self.vars['pipeline.algorithm'].get() != 'corrugated'
+                or self.vars['path.mode'].get() != 'spot_weld'):
+            raise ValueError('双区自动运行需要选择 corrugated、spot_weld，并加入两个区域')
+        a, b = regions
+        if not any(float(a[f'roi.max_{axis}']) < float(b[f'roi.min_{axis}']) or
+                   float(b[f'roi.max_{axis}']) < float(a[f'roi.min_{axis}']) for axis in 'xyz'):
+            raise ValueError('两个点焊 ROI 应留出间隔，不能重叠或接触')
+        return [','.join([r['name'], *[r[key] for key in BOUND_KEYS]]) for r in regions]
 
     def batch_profile_changes(self):
         if not hasattr(self, 'roi_profile_path') or not self.offline_only:
@@ -1152,6 +1163,8 @@ class SetupWindow:
     def update_review(self):
         if self.batch_enabled() and self.offline_only:
             self.approve_button.configure(text='保存离线分区并退出')
+        elif self.batch_enabled():
+            self.approve_button.configure(text='确认双区点焊并等待 ABB')
         else:
             self.approve_button.configure(text=('保存配置并结束离线验证' if self.offline_only else
                                                '确认配置并启动自动链路'))
@@ -1165,6 +1178,8 @@ class SetupWindow:
             camera_changes = self.camera_changes()
             handeye_changes, _matrix, matrix_digest = self.handeye_changes()
             profile_changed = self.batch_profile_changes()
+            if self.batch_enabled() and not self.offline_only:
+                self.dual_run_records()
         except (ValueError, KeyError, OSError) as exc:
             self.pending.set(f'输入尚未有效：{exc}')
             self.approve_button.configure(state='disabled')
@@ -1181,8 +1196,10 @@ class SetupWindow:
         else:
             self.pending.set('当前输入与启动时三份 YAML 一致；确认时不会重写配置文件。')
         preview_needed = bool(changes or self.ply is not None or self.batch_enabled())
-        if self.batch_enabled():
+        if self.batch_enabled() and self.offline_only:
             self.pending.set('多区结果使用当前输入。确认仅保存分区列表，现场算法、相机和手眼 YAML 保持原值。')
+        elif self.batch_enabled():
+            self.pending.set('双区按列表顺序组成一条点列。本次焊缝参数另存到启动会话，相机/手眼改动按常规流程确认。')
         try:
             preview_current = self.preview_signature == self.signature(
                 changes, camera_changes, handeye_changes, matrix_digest)
@@ -1190,12 +1207,7 @@ class SetupWindow:
             self.pending.set(f'已选点云文件不可用：{exc}')
             self.approve_button.configure(state='disabled')
             return
-        if self.batch_enabled() and not self.offline_only:
-            self.approve_button.configure(state='disabled')
-            self.preview_info.set('多 ROI 本次仅离线生成/预览，不启动自动链路；保存分区请使用 workflow_mode:=offline。'
-                                  '要按原方式自动运行，请取消多 ROI 勾选。')
-            self.warning_info.set('不合并两区轨迹，不跨夹具发送 ABB 点位。')
-        elif preview_needed and not preview_current:
+        if preview_needed and not preview_current:
             self.approve_button.configure(state='disabled')
             self.preview_info.set('当前输入尚未通过离线预览；请先用最新值生成结果，再确认。')
             self.warning_info.set('')
@@ -1449,6 +1461,8 @@ class SetupWindow:
 
     def preview_batch(self, overrides, config_file, changes, camera_changes,
                       handeye_changes, matrix_digest):
+        self.preview_signature = None
+        self.approve_button.configure(state='disabled')
         prefix = f'operator_preview_{self.preview_index:03d}'
         report, manifest = run_roi_batch(
             self.workspace, self.ply, self.session, prefix, overrides, self.roi_regions,
@@ -1486,6 +1500,11 @@ class SetupWindow:
             raise RuntimeError('部分区域未成功；成功区域仍保留在预览历史。\n' + str(manifest) + '\n' +
                                '\n'.join(f'{r["name"]}: {r.get("error", "")}'
                                          for r in report['regions'] if not r['success']))
+        self.batch_points = sum(r['points'] for r in report['regions'])
+        if not self.offline_only:
+            self.dual_run_records()
+            if self.batch_points > int(self.handeye_params['max_trajectory_points']):
+                raise ValueError('两区预览总点数超过 ABB 配置容量')
         self.preview_signature = self.signature(changes, camera_changes, handeye_changes, matrix_digest)
         self.status.set(f'多区完成：{self.batch_summary}；共 {report["elapsed_ms"]} ms。'
                         f'各区独立结果见复核页预览历史；清单：{manifest}')
@@ -1564,8 +1583,11 @@ class SetupWindow:
 
     def approve(self):
         try:
-            if self.batch_enabled() and not self.offline_only:
-                raise ValueError('本次多 ROI 仅离线生成/预览，不可启动自动链路。请用 offline 模式保存，或取消多 ROI 勾选。')
+            dual_runtime = self.batch_enabled() and not self.offline_only
+            if dual_runtime:
+                records = self.dual_run_records()
+                if not os.environ.get('CIMC_RUNTIME_WELD_FILE'):
+                    raise ValueError('请从 camera_weld_operator_abb.launch.py 人工模式启动')
             if self.viewer_running:
                 raise ValueError('请先按 Q 关闭相机预览，释放相机连接')
             changes = self.changes()
@@ -1575,7 +1597,7 @@ class SetupWindow:
                     self.preview_signature != self.signature(
                         changes, camera_changes, handeye_changes, matrix_digest)):
                 raise ValueError('已选择 PLY 或修改参数；必须针对当前数值成功预览后才能确认')
-            if self.batch_enabled():
+            if self.batch_enabled() and self.offline_only:
                 current = (self.roi_profile_path.read_text(encoding='utf-8')
                            if self.roi_profile_path.exists() else '')
                 if current != self.roi_profile_original:
@@ -1621,7 +1643,21 @@ class SetupWindow:
                               if preview_current and self.preview_rows else None)
             warning_text = ('算法提示：' + '\n'.join(self.preview_warnings) + '\n\n'
                             if preview_current and self.preview_warnings else '')
-            if (self.vars.get('pipeline.algorithm') is not None and
+            weld_target = self.config_path
+            if dual_runtime:
+                weld_target = Path(os.environ['CIMC_RUNTIME_WELD_FILE'])
+                if not weld_target.is_symlink() or weld_target.resolve() != self.config_path.resolve():
+                    raise ValueError('本次启动的双区参数交接文件无效，请重新启动')
+                snapshot = yaml.safe_load(proposed_weld)
+                params = snapshot['weld_seam_node']['ros__parameters']
+                params['dual_spot_regions'] = records
+                params['dual_spot_max_points'] = int(self.handeye_params['max_trajectory_points'])
+                proposed_weld = yaml.safe_dump(snapshot, allow_unicode=True)
+                preview_points = self.batch_points
+                warning_text += (f'分区顺序：{self.batch_summary}。每区保留进枪、焊点、退枪，合成一条 ABB 点列。'
+                                 '请核对跨夹具的退枪→进枪路径。原协议没有焊点标志；若 ABB 把所有中间点当焊点，'
+                                 '请使用只收点的测试程序。\n\n')
+            if (not dual_runtime and self.vars.get('pipeline.algorithm') is not None and
                     self.vars['pipeline.algorithm'].get() == 'corrugated' and
                     self.vars['path.mode'].get() == 'spot_weld'):
                 warning_text += MODE_HELP['spot_weld'] + '\n\n'
@@ -1629,7 +1665,7 @@ class SetupWindow:
                     ('确认保存配置并结束离线验证？\n\n' if getattr(self, 'offline_only', False) else
                      '确认启动自动链路？\n\n') +
                     f'相机配置 {self.camera_path}：{len(camera_changes)} 项\n'
-                    f'焊缝配置 {self.config_path}：{len(changes)} 项\n'
+                    f'焊缝配置 {weld_target}：{len(changes)} 项\n'
                     f'离线多区配置：{"待保存" if profile_changed else "未修改"}\n'
                     f'手眼配置 {self.handeye_path}：{len(handeye_changes)} 项\n'
                     f'矩阵：{self.handeye_vars["matrix_file"].get()}\n'
@@ -1650,8 +1686,8 @@ class SetupWindow:
             if camera_changes:
                 plans.append((self.camera_path, camera_text, proposed_camera,
                               self.session / 'camera.before.yaml'))
-            if changes:
-                plans.append((self.config_path, current_text, proposed_weld,
+            if changes or dual_runtime:
+                plans.append((weld_target, current_text, proposed_weld,
                               self.session / 'weld_seam.before.yaml'))
             if handeye_changes:
                 plans.append((self.handeye_path, handeye_text, proposed_handeye,
@@ -1669,7 +1705,7 @@ class SetupWindow:
                     print(f'[配置已写入并校验] {path}', flush=True)
                 (self.session / 'approval.json').write_text(json.dumps({
                     'approved_at': time.strftime('%Y-%m-%d %H:%M:%S'),
-                    'config': str(self.config_path), 'changes': changes,
+                    'config': str(weld_target), 'changes': changes,
                     'camera_config': str(self.camera_path), 'camera_changes': camera_changes,
                     'handeye_config': str(self.handeye_path),
                     'handeye_changes': handeye_changes,
@@ -1681,7 +1717,7 @@ class SetupWindow:
                     'offline_roi_regions': getattr(self, 'roi_regions', []),
                     'multi_roi_enabled': self.batch_enabled(),
                     'config_sha256_after': hashlib.sha256(
-                        self.config_path.read_bytes()).hexdigest(),
+                        weld_target.read_bytes()).hexdigest(),
                     'camera_sha256_after': hashlib.sha256(
                         self.camera_path.read_bytes()).hexdigest(),
                     'handeye_sha256_after': hashlib.sha256(
@@ -1690,12 +1726,15 @@ class SetupWindow:
             except Exception:
                 for path, before in reversed(completed):
                     temporary = path.with_name(path.name + '.operator_tmp')
-                    temporary.write_text(before, encoding='utf-8')
+                    if dual_runtime and path == weld_target:
+                        temporary.symlink_to(self.config_path.resolve())
+                    else:
+                        temporary.write_text(before, encoding='utf-8')
                     os.replace(temporary, path)
                 raise
             self.approved = True
             print(f'[人工配置确认] 算法={self.vars.get("pipeline.algorithm").get() if "pipeline.algorithm" in self.vars else "corrugated"}；'
-                  f'焊缝配置={self.config_path}；变更={len(changes)}项；记录={self.session / "approval.json"}',
+                  f'焊缝配置={weld_target}；变更={len(changes)}项；记录={self.session / "approval.json"}',
                   flush=True)
             self.root.destroy()
         except Exception as exc:

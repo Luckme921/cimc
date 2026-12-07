@@ -1,12 +1,12 @@
-# 仅用于操作界面/命令行的离线多 ROI 预览，不由 ROS 自动链路读取。
-# 最终确认时由界面保存；不改 weld_seam.yaml 的单 ROI，不合并/发送 ABB 轨迹。
+# 离线预览保存的区域列表。人工模式可复用列表，勾选、预览并确认后才用于本次双区点焊。
+# 两个区域须有间隔，按列表顺序执行。运行参数保存在本次会话的 weld_runtime.yaml。
 offline_only: true
 enabled: false
 regions: []
 # 示例（先删除 regions: []，然后取消以下注释；单位为相机坐标系 mm）：
 # regions:
 #   - name: ROI_1
-#     roi.min_x: '0'
+#     roi.min_x: '5'
 #     roi.max_x: '120'
 #     roi.min_y: '-inf'
 #     roi.max_y: 'inf'
@@ -14,7 +14,7 @@ regions: []
 #     roi.max_z: 'inf'
 #   - name: ROI_2
 #     roi.min_x: '-120'
-#     roi.max_x: '0'
+#     roi.max_x: '-5'
 #     roi.min_y: '-inf'
 #     roi.max_y: 'inf'
 #     roi.min_z: '-inf'

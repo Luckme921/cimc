@@ -7,6 +7,7 @@
 #include <weld_seam_sdk/weld_seam_sdk.hpp>
 #include <gooseneck_sdk/gooseneck_sdk.hpp>
 #include <weld_seam_perception/backend.hpp>
+#include <weld_seam_perception/dual_spot.hpp>
 
 #include <algorithm>
 #include <cctype>
@@ -104,6 +105,13 @@ public:
         parameter_overrides_ = declare_parameter<std::vector<std::string>>(
             "algorithm_overrides", std::vector<std::string>{});
         backend_ = weld_backend::select(parameter_overrides_);
+        regions_ = dual_spot::parse(declare_parameter<std::vector<std::string>>(
+            "dual_spot_regions", std::vector<std::string>{}));
+        dual_limit_ = declare_parameter<int>("dual_spot_max_points", 100);
+        if (!regions_.empty() && (backend_.name != "corrugated" || dual_limit_ < 1 || dual_limit_ > 100 ||
+                std::count(backend_.parameters.begin(), backend_.parameters.end(),"path.mode=spot_weld") != 1)) {
+            throw std::invalid_argument("双 ROI 只支持波纹板 spot_weld，合计上限须为 1–100");
+        }
         if (!std::isfinite(position_scale_to_ros_) ||
             position_scale_to_ros_ <= 0.0) {
             throw std::invalid_argument(
@@ -134,6 +142,8 @@ public:
             auto_process_ ? "true" : "false");
         RCLCPP_INFO(get_logger(), "当前焊缝算法：%s；参数来自启动时 YAML，修改后请重启节点。",
             backend_.name.c_str());
+        if (!regions_.empty()) RCLCPP_INFO(get_logger(), "双 ROI 点焊顺序：%s → %s，每次拍照只输出一条轨迹",
+                                          regions_[0].name.c_str(), regions_[1].name.c_str());
     }
 
 private:
@@ -196,8 +206,14 @@ private:
         options.parameter_overrides = backend_.parameters;
 
         RCLCPP_INFO(get_logger(), "Extracting weld seam from: %s", input_ply.c_str());
-        const weld_seam_sdk::RunResult result = backend_.name == "gooseneck"
-            ? gooseneck_sdk::run(options) : weld_seam_sdk::run(options);
+        auto result = !regions_.empty() ? dual_spot::run(options, regions_, dual_limit_) :
+            (backend_.name == "gooseneck" ? gooseneck_sdk::run(options) : weld_seam_sdk::run(options));
+        geometry_msgs::msg::PoseArray trajectory;
+        if (result.status==0 && (!readPoseArray(result.csv_path, trajectory) ||
+                                 trajectory.poses.size()!=result.path_point_count)) {
+            result.status=-1;
+            result.message="轨迹 CSV 读取失败或点数不一致";
+        }
         publishStatus(result, input_ply);
         if (result.status != 0) {
             RCLCPP_ERROR(get_logger(), "Extraction failed: %s", result.message.c_str());
@@ -209,8 +225,9 @@ private:
         }
 
         publishString(csv_pub_, result.csv_path);
-        publishString(visualization_pub_, result.visualization_ply_path);
-        publishPoseArray(result.csv_path);
+        if (regions_.empty()) publishString(visualization_pub_, result.visualization_ply_path);
+        else RCLCPP_INFO(get_logger(), "双区点序 %s；分区可视化保存在各区 *_result.ply", result.message.c_str());
+        pose_pub_->publish(trajectory);
         RCLCPP_INFO(get_logger(),
             "Extraction succeeded: seam=%zu, path=%zu, total=%.3f ms",
             result.seam_point_count, result.path_point_count, result.total_time_ms);
@@ -250,15 +267,15 @@ private:
         status_pub_->publish(status);
     }
 
-    void publishPoseArray(const std::string& csv_path)
+    bool readPoseArray(const std::string& csv_path, geometry_msgs::msg::PoseArray& array)
     {
         std::ifstream input(csv_path);
         if (!input) {
             RCLCPP_ERROR(get_logger(), "Cannot reopen CSV: %s", csv_path.c_str());
-            return;
+            return false;
         }
         std::string line;
-        if (!std::getline(input, line)) return;
+        if (!std::getline(input, line)) return false;
         const std::vector<std::string> header = splitCsvLine(line);
         std::map<std::string, size_t> column;
         for (size_t i = 0; i < header.size(); ++i) column[header[i]] = i;
@@ -266,11 +283,10 @@ private:
         for (const char* name : required) {
             if (column.count(name) == 0) {
                 RCLCPP_ERROR(get_logger(), "CSV is missing column: %s", name);
-                return;
+                return false;
             }
         }
 
-        geometry_msgs::msg::PoseArray array;
         array.header.stamp = now();
         array.header.frame_id = frame_id_;
         while (std::getline(input, line)) {
@@ -291,11 +307,12 @@ private:
                 pose.orientation.z = std::stod(fields.at(column["qz"]));
                 array.poses.push_back(pose);
             } catch (const std::exception& exception) {
-                RCLCPP_WARN(get_logger(), "Skipped malformed CSV row: %s",
+                RCLCPP_ERROR(get_logger(), "Malformed CSV row: %s",
                     exception.what());
+                return false;
             }
         }
-        pose_pub_->publish(array);
+        return !array.poses.empty() && !input.bad();
     }
 
     std::string input_topic_;
@@ -307,6 +324,8 @@ private:
     bool auto_process_ = true;
     std::vector<std::string> parameter_overrides_;
     weld_backend::Selection backend_;
+    std::vector<dual_spot::Region> regions_;
+    int dual_limit_;
 
     std::mutex latest_path_mutex_;
     std::mutex processing_mutex_;
