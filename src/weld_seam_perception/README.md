@@ -1,6 +1,6 @@
 # weld_seam_perception 包说明
 
-该包是焊缝 SDK 的轻量 ROS 2 适配层。算法不复制到本包，也不通过 shell 启动 CLI；节点直接链接工作区内 `x86_weld_seam_test/install` 的 `libweld_seam_sdk.so`，接收 PLY 路径并发布结构化结果。当前 CMake 要求 SDK 至少 2.4.10；启动日志中的版本才是实际加载的运行库版本。工作区源码版本与已安装库可能不同；修改算法源码后仍须重新编译、安装 SDK 并重建本包。
+该包是焊缝 SDK 的轻量 ROS 2 适配层。算法不复制到本包，也不通过 shell 启动 CLI；节点直接链接工作区内 `x86_weld_seam_test/install` 的 `libweld_seam_sdk.so`，接收 PLY 路径并发布结构化结果。当前 CMake 要求 SDK 至少 2.4.14（含斜边中点点焊）；启动日志中的版本才是实际加载的运行库版本。工作区源码版本与已安装库可能不同；修改算法源码后仍须重新编译、安装 SDK 并重建本包。
 
 现另链接工作区 `gooseneck_weld/install/lib/libgooseneck_sdk.so`。`algorithm_overrides` 中省略 `pipeline.algorithm` 或设为 `corrugated` 时，继续调用原波纹板SDK；设为 `gooseneck` 时只向鹅颈槽SDK传入 `gooseneck.*` 和共享 `roi.*`，波纹板偏移/姿态键不参与鹅颈槽计算。节点和离线界面采用相同分流规则，状态JSON新增 `algorithm` 字段，其他话题、单位、手眼和ABB文本协议保持一致。独立参数见 [gooseneck.yaml](config/gooseneck.yaml)，构建和验收见 [鹅颈槽SDK](../../gooseneck_weld/README.md)。
 
@@ -10,7 +10,7 @@
 |---|---|
 | `src/weld_seam_node.cpp` | 输入路径、互斥调用 SDK、发布文件路径/JSON/PoseArray |
 | `config/weld_seam.yaml` | ROS 参数和算法 `key=value` 覆盖 |
-| `CMakeLists.txt` | 从工作区 SDK 安装目录查找 `weld_seam_sdk >= 2.4.10` 并链接 `weld_seam::sdk` |
+| `CMakeLists.txt` | 从工作区 SDK 安装目录查找 `weld_seam_sdk >= 2.4.14` 并链接 `weld_seam::sdk` |
 | `package.xml` | rclcpp、String、Trigger、PoseArray 依赖 |
 
 ## ROS 2 接口
@@ -82,9 +82,14 @@ ROI、四类位置偏置、四类姿态等均可继续添加，不用重新编�
 
 # 曲率轮廓备用模式；ROS话题、CSV列、手眼和ABB协议均不变
 - "path.mode=adaptive_contour"
+
+# 点焊模式：只输出左/右斜边中点 + 围绕首/末中点的安全点
+- "path.mode=spot_weld"
 ```
 
-三行只能启用一行。当前 YAML 使用 `rounded_features`，圆角目标弧长间距为 3 mm；首末已确认角各 1 点，内部完整圆角默认 5 点，确认角之间增加 1 个中点。若裁剪边界落在一段有充分实测支撑的直线上，还会增加实测边界焊接点及必要中点，而不是因为红缝超出角点便拒绝整条轨迹；CSV 以 `measured_boundary_seam_endpoint` 标记。可靠实测点优先；小空洞拟合点以 CSV 的 `point_source=modeled_small_hole_from_adjacent_lines` 和结果 PLY 的亮绿色十字星标记，不能当作实测点。内部四类跳类、目标顺序回退、跨度过大的空洞仍拒绝向手眼或 ABB 发布。三种模式都受含安全点在内的 100 点上限保护；ROS 仍按列名读取 `x,y,z,qw,qx,qy,qz`，`raw_*` 和 `point_source` 诊断列不改变手眼或 ABB 协议。
+四行只能启用一行。当前 YAML 使用 `rounded_features`，圆角目标弧长间距为 3 mm；首末已确认角各 1 点，内部完整圆角默认 5 点，确认角之间增加 1 个中点。若裁剪边界落在一段有充分实测支撑的直线上，还会增加实测边界焊接点及必要中点，而不是因为红缝超出角点便拒绝整条轨迹；CSV 以 `measured_boundary_seam_endpoint` 标记。可靠实测点优先；小空洞拟合点以 CSV 的 `point_source=modeled_small_hole_from_adjacent_lines` 和结果 PLY 的亮绿色十字星标记，不能当作实测点。内部四类跳类、目标顺序回退、跨度过大的空洞仍拒绝向手眼或 ABB 发布。四种模式都受含安全点在内的 100 点上限保护；ROS 仍按列名读取 `x,y,z,qw,qx,qy,qz`，`raw_*` 和 `point_source` 诊断列不改变手眼或 ABB 协议。
+
+`spot_weld`保留原圆角模式已计算的左右斜边中点位姿、来源及位置偏移，不输出平边/圆角。一个完整周期通常2个焊点+2个安全点，单斜边ROI可为1+2点；多周期不截断。界面在波纹板页选此模式，预览后确认才写YAML；命令行用`pipeline.algorithm=corrugated`与`path.mode=spot_weld`。起始/末尾安全点绕第一/最后点焊位置重建，继承对应中点偏移。**仅生成位姿，ABB文本不携带起弧命令或CSV的weld_enabled标志；ABB需按首末安全、中间点焊解释并逐点起/熄弧，跨点不带弧，不得直接按连续焊程序执行。**位置补偿用`offset.straight_left_waist.*`/`offset.straight_right_waist.*`；姿态继续服从`path.rounded_pose_strategy`，`old_corner_constant`下调相邻四类角姿态而非独立斜边工艺角。
 
 ROI 是相机坐标下的额外裁剪，即使输入 PLY 已裁剪也会再次生效。**当前 YAML 已启用一次现场拍照位对应的固定 X/Y 边界；Z 仍为全范围**。这些数字不是通用默认 ROI，换拍照位或工件摆放后须重新复核。可先离线裁剪 PLY 并检查结果，或在人工标定窗口中更新对应边界；仅裁剪某个历史 PLY 不会自动改变下一次 ROS 相机产生的文件。全范围输入若仍包含视野外缘的多余红缝，首末覆盖保护可能拒绝发布轨迹；这不是 ROS 节点启动失败，不应只靠放大外推阈值消除。每次改 ROI 后先核对角点顺序和结果 PLY。精确当前值始终以 [`config/weld_seam.yaml`](config/weld_seam.yaml) 为准。
 

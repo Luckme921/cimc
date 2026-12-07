@@ -1,4 +1,4 @@
-# x86 焊缝提取算法与 SDK 2.4.13（首末直腰安全点姿态）
+# x86 焊缝提取算法与 SDK 2.4.14（波纹板斜边中点点焊）
 
 本目录是 Ubuntu 22.04 x86_64 上的独立算法工程。它同时生成：
 
@@ -26,7 +26,28 @@
 
 2.4.13 仅针对**路径首/末的实测直腰段**新增安全点姿态缓和：`orientation.transition_waist_flat_blend` 使非焊接安全点从相邻斜边姿态向同层平边姿态做最短旋转插值，`orientation.transition_waist_max_turn_deg` 限制它与第一/最后焊点的新增转角。SDK 默认 blend=0 保持旧行为；当前 ROS YAML 选 0.5、上限 15°。平边或角点边界不变；全部焊接点的位姿、所有点的 XYZ 和识别逻辑不变。CSV `pose_source=safety_waist_to_flat_blend` 可识别生效的安全点。新增旋转是否满足 ABB 逆解和枪体避碰，仍需现场低速验证；不得把离线测试当成可达性证明。局部底面实验开关仍默认关闭。
 
-离线重跑比较（不连接相机、ROS 或 ABB）：
+### 2.4.14 · 斜边中点点焊
+
+新增可选`path.mode=spot_weld`，不改变既有模式默认值或红色焊缝识别：复用圆角路径的可靠左/右斜边中点，只输出“起始安全点 → 各斜边中点 → 末尾安全点”，不输出平边、圆角、边界端点。一个完整周期通常2个焊点+2个安全点；多周期按原工件X顺序输出。单斜边ROI在具有足够两侧特征时也可输出1个焊点+2个安全点。中点必须通过原实测吸附或受限小孔拟合支撑检查，不会用平边凑点；未输出圆角的采样缺失可忽略，但直线拟合、拓扑、实际焊点支撑和点序检查仍保留。
+
+先完成原姿态策略，再筛选中点，因此`old_corner_constant`及实验SLERP策略不会因删除圆角而意外重算焊点姿态。位置偏移仍是`offset.straight_left_waist.*`和`offset.straight_right_waist.*`；`legacy`直线姿态下左右斜边独立工作角/前倾角生效，`old_corner_constant`则沿用两旧角姿态插值，应调相邻角的工艺角。安全点围绕首/末斜边中点重新生成，继承相邻中点位置补偿，再叠加`offset.start_transition.*`/`offset.end_transition.*`，继续使用原安全角补偿与直腰边界缓和。
+
+点数上限只检查最终点焊列表，包含2个安全点，默认100；超限不截断。CSV安全点`weld_enabled=0`，斜边焊点为1；CSV、PoseArray和ABB毫米/wxyz格式不变。**此功能只生成位姿，不下发点焊工艺或自动起弧；ABB须在中间每点分别停稳、起/熄弧，跨点移动不带弧，且自行校验避碰。原文本协议不传`weld_enabled`，ABB按首末为安全点、中间为焊点解释，不能自动沿用连续焊程序。**
+
+操作窗口先选择波纹板，再在“波纹板参数 → 路径算法”选`spot_weld`。预览采用当前输入，最终确认才写正式YAML；不主动改变已有现场模式。
+
+```bash
+# 完全离线，使用同一ROS配置；关闭额外ROI仅用于已裁剪的历史PLY，不写回YAML。
+python3 scripts/offline_weld.py \
+  /home/mini/scut_weld_data/pointclouds/live_20260924_095031_427.ply \
+  operator_sessions/spot_weld_20261207/manual spot \
+  --yaml src/weld_seam_perception/config/weld_seam.yaml \
+  --set pipeline.algorithm=corrugated --set path.mode=spot_weld --set roi.enable=false
+```
+
+10组历史点云的对照和报告位于`operator_sessions/spot_weld_20261207/results/`：`*_spot_result.ply`仅标出点焊目标与安全点，`*_rounded_result.ply`为原圆角对照。`tests/spot_weld_regression.py`比较中点XYZ、姿态、位置补偿、来源、首末避让、各姿态策略、单斜边ROI及最终点数限制；可选`--baseline-extractor`验证旧版三模式不变。尚未进行真实硬件验证。
+
+离线局部底面实验重跑比较（不连接相机、ROS 或 ABB）：
 
 ```bash
 cd /home/mini/x86_ros2_ws
@@ -68,9 +89,11 @@ flowchart TD
     L -->|"feature_points"| M["四类周期拓扑、拐点与安全弦"]
     L -->|"rounded_features"| R["现场姿态 + 首末单点 + 内部圆角5点 + 角间中点"]
     L -->|"adaptive_contour"| P["中值轮廓、离群抑制、曲率自适应采样"]
+    L -->|"spot_weld"| S["复用已验证斜边中点位姿，仅输出焊点和首末安全点"]
     M --> N["分类偏置、姿态与安全过渡点"]
     R --> N
     P --> N
+    S --> N
     N --> O["CSV + 精确点 PLY + 粉红十字可视化 PLY"]
 ```
 

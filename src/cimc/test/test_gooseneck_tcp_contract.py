@@ -108,17 +108,20 @@ class GooseneckTcpContractTest(unittest.TestCase):
             'weld_seam_node']['ros__parameters']
         settings = dict(item.split('=', 1) for item in config['algorithm_overrides'])
         cases = (
-            ('gooseneck', 'live_20261202_215306_519'),
-            ('corrugated', 'live_20260924_095031_427'),
-            ('corrugated', 'capture_1790216105559'),
+            ('gooseneck', 'live_20261202_215306_519', None),
+            ('corrugated', 'live_20260924_095031_427', None),
+            ('corrugated', 'capture_1790216105559', None),
+            ('corrugated', 'live_20260924_095031_427', 'spot_weld'),
         )
         with tempfile.TemporaryDirectory(prefix='both_workpiece_frames_') as folder:
-            for backend, stem in cases:
-                with self.subTest(backend=backend, cloud=stem):
+            for backend, stem, mode in cases:
+                with self.subTest(backend=backend, cloud=stem, mode=mode):
                     overrides = dict(settings, **{'pipeline.algorithm': backend})
-                    # Only the wave fixtures were cropped at different photo poses.
-                    if backend == 'corrugated':
-                        overrides['roi.enable'] = 'false'
+                    # Both historical fixtures are already cropped. The user's
+                    # live ROI can belong to a different workpiece/photo pose.
+                    overrides['roi.enable'] = 'false'
+                    if mode:
+                        overrides['path.mode'] = mode
                     command = preview_command(ROOT,
                         f'/home/mini/scut_weld_data/pointclouds/{stem}.ply',
                         folder, 'replay', overrides)
@@ -126,6 +129,9 @@ class GooseneckTcpContractTest(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     with (Path(folder) / 'replay_features.csv').open(newline='') as stream:
                         rows = list(csv.DictReader(stream))
+                    if mode == 'spot_weld':
+                        self.assertEqual(len(rows), 4)
+                        self.assertEqual([row['weld_enabled'] for row in rows], ['0', '1', '1', '0'])
                     self.assert_wire_contract(rows)
 
     def assert_wire_contract(self, rows):

@@ -84,6 +84,7 @@ weld_seam_node:
       # 真正焊接首末焊点仍各1点；详见下面三个 boundary/end-corner 开关。
       # 改为 feature_points 可回到旧四类单拐点模式；改为 adaptive_contour
       # 可使用连续轮廓自适应采样。只修改等号右侧，不要同时写多条 path.mode。
+      # 新增 spot_weld：只输出斜边中点 + 首末安全点，界面可直接选择；默认不切换。
       - "path.mode=rounded_features"
       # SDK 2.4.10：同一圆角5点沿用旧版单角点姿态；斜边中点在两旧角点
       # 姿态之间过渡，水平边中点保留原姿态。ABB可达性仍需现场验证。
@@ -190,14 +191,25 @@ weld_seam_node:
       # false: 工件 local_y 较小一层是凸角；true: 较大一层是凸角。
       # - "feature.protruding_is_larger_local_y=false"
 
-      # ==================== 路径输出模式（SDK 2.4.8） ====================
+      # ==================== 路径输出模式（SDK 2.4.14） ====================
       # path.mode=feature_points：每个识别拐角1点 + 首末安全点（旧现场模式）。
       # path.mode=rounded_features：复用已现场成功运行的四类姿态坐标系；
       # 真正的路径首末焊点固定单点；确认角外若有较长实测直线，
       # 该角属于路径内部，可以展开5点；其他内部完整圆角也展开5点。
       # 相邻确认角之间增加1个直线中点，长边界直线可额外增加实测端点。
       # path.mode=adaptive_contour：沿红色焊缝轮廓自适应离散；直线稀、曲率处密。
-      # 三种模式的输出 CSV/PoseArray/手眼/ABB 接口完全相同，只是点数和采样方式不同。
+      # path.mode=spot_weld：只保留左/右斜边中点，并以首/末斜边中点重建2个安全点。
+      # 正常一周期2个斜边焊点 + 2个安全点；多周期按顺序输出，最多100点，不截断。
+      # 沿用 rounded_features 的中点选取、姿态策略和小空洞标记；其他点只在内部参考。
+      # 位置偏移：offset.straight_left_waist.x/y/z、offset.straight_right_waist.x/y/z。
+      # 安全点继承相邻斜边中点位置偏移，再叠加 offset.start/end_transition.x/y/z。
+      # 姿态沿用 path.rounded_pose_strategy；old_corner_constant 下中点姿态为两旧角姿态插值，
+      # 因此独立 orientation.straight_* 工艺角不决定最终插值姿态；需调相邻四类角工艺角。
+      # legacy 且 rounded_use_corner_pose_interpolation=false 时，左右斜边独立工作/前倾角有效。
+      # feature.safe_transition_offset_y/z 仍决定非焊接首末点避让；是否无碰撞须现场验证。
+      # CSV安全点weld_enabled=0，中间斜边焊点=1。ABB文本仍为XYZ/wxyz，不新增起弧指令。
+      # 机械臂必须自己区分首末安全点、逐点起/熄弧；不能沿用连续带弧焊接执行逻辑。
+      # 四种模式输出CSV/PoseArray/手眼/ABB格式相同，路径含义不同，不自动切换ABB工艺程序。
       #
       # 以下 straight_spacing 到 max_orientation_step_deg 主要作用于 adaptive_contour：
       # - "path.straight_spacing=12.0"

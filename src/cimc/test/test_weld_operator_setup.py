@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cimc.weld_operator_setup import (  # noqa: E402
     CAMERA_FIELDS, GROUP_DEFAULTS, GROUP_LABELS, ROI_KEYS, WELD_COMMON, SetupWindow, PreviewWindow,
+    MODES, MODE_HELP,
     algorithm_scope_text,
     active_overrides, camera_save_directory, replace_active_overrides,
     replace_camera_parameters, replace_handeye_parameters,
@@ -209,6 +210,28 @@ class OperatorConfigTest(unittest.TestCase):
         self.assertEqual(changes, {'path.rounded_corner_spacing': '4'})
         updated = replace_active_overrides(self.weld_text, changes)
         self.assertEqual(active_overrides(updated)['path.rounded_corner_spacing'], '4')
+
+    def test_spot_mode_and_waist_offsets_roundtrip_without_changing_other_settings(self):
+        from cimc.weld_algorithm import select_backend
+        self.assertIn('spot_weld', MODES)
+        self.assertIn('逐点启停焊接', MODE_HELP['spot_weld'])
+        form = self.make_form()
+        form.vars['pipeline.algorithm'] = Value('corrugated')
+        form.vars['path.mode'].set('spot_weld')
+        form.vars['offset.straight_left_waist.x'].set('1.25')
+        form.vars['orientation.straight_right_waist.lead_angle_deg'].set('3')
+        settings = active_overrides(replace_active_overrides(self.weld_text, form.changes()))
+        self.assertEqual(settings['path.mode'], 'spot_weld')
+        self.assertEqual(settings['offset.straight_left_waist.x'], '1.25')
+        self.assertEqual(settings['orientation.straight_right_waist.lead_angle_deg'], '3')
+        self.assertEqual(settings['roi.min_x'], form.original['roi.min_x'])
+        backend, parameters = select_backend(settings)
+        self.assertEqual(backend, 'corrugated')
+        self.assertEqual(parameters['path.mode'], 'spot_weld')
+        for invalid in ('-85', '85', 'nan'):
+            form.vars['orientation.straight_right_waist.lead_angle_deg'].set(invalid)
+            with self.assertRaises(ValueError):
+                form.changes()
 
     def test_editing_previously_absent_offset_is_written(self):
         form = self.make_form()

@@ -10,7 +10,7 @@ find_package(geometry_msgs REQUIRED)
 # workspace SDK explicitly, and fail configuration if it is not installed.
 get_filename_component(_weld_workspace_sdk_prefix
   "${CMAKE_CURRENT_SOURCE_DIR}/../../x86_weld_seam_test/install" ABSOLUTE)
-find_package(weld_seam_sdk 2.4.10 CONFIG REQUIRED
+find_package(weld_seam_sdk 2.4.14 CONFIG REQUIRED
   PATHS "${_weld_workspace_sdk_prefix}" NO_DEFAULT_PATH)
 get_filename_component(_gooseneck_sdk_prefix
   "${CMAKE_CURRENT_SOURCE_DIR}/../../gooseneck_weld/install" ABSOLUTE)

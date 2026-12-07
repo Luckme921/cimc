@@ -359,6 +359,7 @@ struct AdaptiveContourParams {
     // feature_points 保留 2.2.2 的四类拐点路径；adaptive_contour 沿已经
     // 提取出的红色焊缝轮廓自适应离散；rounded_features 使用与
     // feature_points 相同的四类姿态坐标系，并在每个实测圆角附近输出少量点。
+    // spot_weld 复用圆角路径的可靠斜边中点位姿，仅输出这些点和首末安全点。
     std::string mode = "feature_points";
 
     // 直线段稀疏、转角/曲率段密集。实际点距还会在 max_points 约束下
@@ -2928,12 +2929,13 @@ static std::vector<WeldFeaturePoint> extractRoundedFeaturePath(
         old_path.begin() + 1, old_path.end() - 1);
     reference_corners = corners;
     if (path_params.rounded_require_complete_topology) {
-        if (corners.size() <
-            static_cast<size_t>(path_params.rounded_min_corner_count)) {
+        const int minimum_corner_count = path_params.mode == "spot_weld"
+            ? 2 : path_params.rounded_min_corner_count;
+        if (corners.size() < static_cast<size_t>(minimum_corner_count)) {
             std::ostringstream stream;
             stream << "rounded features: detected only " << corners.size()
                    << " corner(s), fewer than path.rounded_min_corner_count="
-                   << path_params.rounded_min_corner_count
+                   << minimum_corner_count
                    << "; refusing a partial four-type weld path";
             error = stream.str();
             return result;
@@ -3293,8 +3295,14 @@ static std::vector<WeldFeaturePoint> extractRoundedFeaturePath(
             candidates.resize(candidate_count_before_corner);
             used_measured_locals.resize(used_count_before_corner);
             if (!append_corner_sample(0, false, 0.0f)) {
-                error = "rounded features: cannot select a real red seam point at corner center";
-                return std::vector<WeldFeaturePoint>();
+                if (path_params.mode != "spot_weld") {
+                    error = "rounded features: cannot select a real red seam point at corner center";
+                    return std::vector<WeldFeaturePoint>();
+                }
+                // 点焊不输出圆角，不能仅因未选中的圆角缺测而丢弃可靠中点。
+                // 拟合直线/拓扑仍已校验；实际斜边中点依旧必须独立通过支撑检查。
+                std::cerr << "WARNING: 点焊内部参考角缺少可用圆角采样；"
+                    "不输出该圆角，继续独立检查斜边中点。" << std::endl;
             }
         }
         if (sampled_complete_corner && complete_corner) {
@@ -3304,9 +3312,14 @@ static std::vector<WeldFeaturePoint> extractRoundedFeaturePath(
                 if (candidates[i].feature.is_modeled_gap_sample) ++modeled_count;
             }
             if (modeled_count > path_params.rounded_corner_point_count - 2) {
-                error = "rounded features: too many modeled positions in one corner; "
-                    "at least two measured red seam points are required";
-                return std::vector<WeldFeaturePoint>();
+                if (path_params.mode != "spot_weld") {
+                    error = "rounded features: too many modeled positions in one corner; "
+                        "at least two measured red seam points are required";
+                    return std::vector<WeldFeaturePoint>();
+                }
+                candidates.resize(candidate_count_before_corner);
+                used_measured_locals.resize(used_count_before_corner);
+                sampled_complete_corner = false;
             }
             // The seam root lies on the fitted bottom plane. Quantized depth
             // and reflections can make five independently snapped samples
@@ -3356,6 +3369,8 @@ static std::vector<WeldFeaturePoint> extractRoundedFeaturePath(
                 ? static_cast<float>(half_corner_count) *
                     corner_spacings[corner_index + 1] : 0.0f);
         if (segment_end - segment_begin >= path_params.rounded_min_straight_span) {
+            if (path_params.mode == "spot_weld" &&
+                corners[corner_index].right_segment == SEGMENT_FLAT) continue;
             const float target_arc = 0.5f * (segment_begin + segment_end);
             WeldFeaturePoint feature = corners[corner_index];
             float measured_slope = shared_segment_slopes[corner_index];
@@ -3461,6 +3476,12 @@ static std::vector<WeldFeaturePoint> extractRoundedFeaturePath(
         };
         // The end point is essential; a midpoint is optional only when the
         // supported straight portion is short enough to need no extra sample.
+        if (path_params.mode == "spot_weld") {
+            if (run.type == SEGMENT_FLAT) return true;
+            return std::abs(end_x - corner.ideal_local.x()) <=
+                2.0f * path_params.rounded_min_straight_span ||
+                append_measured(middle_x, false);
+        }
         if (!append_measured(end_x, true)) return false;
         if (std::abs(end_x - corner.ideal_local.x()) >
             2.0f * path_params.rounded_min_straight_span &&
@@ -3484,7 +3505,7 @@ static std::vector<WeldFeaturePoint> extractRoundedFeaturePath(
         error = "rounded features: no measured target point was generated";
         return result;
     }
-    for (size_t i = 1; i < candidates.size(); ++i) {
+    for (size_t i = 1; path_params.mode != "spot_weld" && i < candidates.size(); ++i) {
         const Eigen::Vector3f delta =
             candidates[i].feature.local - candidates[i - 1].feature.local;
         if (delta.x() <= 0.25f || delta.norm() < 0.75f) {
@@ -3496,7 +3517,10 @@ static std::vector<WeldFeaturePoint> extractRoundedFeaturePath(
             return std::vector<WeldFeaturePoint>();
         }
     }
-    if (candidates.size() + 2 > static_cast<size_t>(path_params.max_points)) {
+    // 点焊只在最后选中的斜边中点上限制数量，不能因内部参考圆角较多
+    // 就拒绝一条实际远少于100点的点焊请求。其余模式行为保持不变。
+    if (path_params.mode != "spot_weld" &&
+        candidates.size() + 2 > static_cast<size_t>(path_params.max_points)) {
         std::ostringstream stream;
         stream << "rounded features: " << candidates.size() + 2
                << " points exceed path.max_points=" << path_params.max_points
@@ -3529,7 +3553,9 @@ static std::vector<WeldFeaturePoint> extractRoundedFeaturePath(
             return point.is_modeled_gap_sample;
         }));
 
-    std::cout << "Rounded feature path: red_points=" << samples.size()
+    std::cout << (path_params.mode == "spot_weld"
+        ? "Spot weld internal reference (not exported): red_points="
+        : "Rounded feature path: red_points=") << samples.size()
         << ", full_profile_bins=" << full_profile_bin_count
         << ", weld_bound_bins=" << bins.size()
         << ", detected_corners=" << corners.size()
@@ -3943,8 +3969,12 @@ static std::vector<WeldPoseData> buildOrderedWeldPoses(
     const std::string& rounded_pose_strategy,
     bool rounded_use_corner_pose_interpolation,
     float rounded_pose_outer_blend,
-    int rounded_corner_point_count)
+    int rounded_corner_point_count,
+    const std::vector<WeldPoseData>& supplied_poses = {})
 {
+    if (!supplied_poses.empty() && supplied_poses.size() != features.size()) {
+        throw std::invalid_argument("supplied weld poses/feature count mismatch");
+    }
     std::vector<WeldPoseData> poses(features.size());
     std::vector<bool> assigned(features.size(), false);
     std::vector<size_t> corner_indices;
@@ -3952,8 +3982,9 @@ static std::vector<WeldPoseData> buildOrderedWeldPoses(
 
     for (size_t i = 0; i < features.size(); ++i) {
         if (features[i].is_transition_point) continue;
-        poses[i] = makeTorchPoseForCorner(
-            features[i], n_bottom, n_side, n_tangent, params);
+        poses[i] = supplied_poses.empty()
+            ? makeTorchPoseForCorner(features[i], n_bottom, n_side, n_tangent, params)
+            : supplied_poses[i];
         assigned[i] = true;
         corner_indices.push_back(i);
     }
@@ -4180,6 +4211,74 @@ static std::vector<WeldPoseData> buildOrderedWeldPoses(
     return poses;
 }
 
+// 只筛选已经完成姿态生成、但尚未施加偏置的斜边中点。
+// 保留完整参考路径计算的位姿（含old_corner_constant/SLERP），避免删掉
+// 圆角后再次按局部斜率生成姿态，重现此前斜边枪角过倾的问题。
+static bool selectSpotWeldPath(
+    std::vector<WeldFeaturePoint>& features,
+    std::vector<WeldPoseData>& poses,
+    const Eigen::Vector3f& n_bottom, float d_bottom,
+    const Eigen::Vector3f& n_side, float d_side,
+    const Eigen::Vector3f& n_tangent,
+    const FeatureExtractionParams& feature_params,
+    const TorchOrientationParams& torch_params,
+    const AdaptiveContourParams& path_params,
+    std::string& error)
+{
+    if (features.size() != poses.size()) {
+        error = "spot weld: feature/pose count mismatch";
+        return false;
+    }
+    std::vector<WeldFeaturePoint> selected;
+    std::vector<WeldPoseData> selected_poses;
+    for (size_t i = 0; i < features.size(); ++i) {
+        if (features[i].is_transition_point || !features[i].is_straight_midpoint ||
+            (poses[i].group != TORCH_STRAIGHT_LEFT_WAIST &&
+             poses[i].group != TORCH_STRAIGHT_RIGHT_WAIST)) continue;
+        selected.push_back(features[i]);
+        selected_poses.push_back(poses[i]);
+    }
+    if (selected.empty()) {
+        error = "点焊模式未识别到有支撑的斜边中点；不会用平边或圆角替代焊点，请检查ROI是否包含斜边及其两侧特征。";
+        return false;
+    }
+    if (selected.size() + 2 > static_cast<size_t>(path_params.max_points)) {
+        error = "点焊模式目标数（含首末安全点）超过path.max_points；请缩小本次焊接范围，不会截断点列。";
+        return false;
+    }
+    for (size_t i = 1; i < selected.size(); ++i) {
+        const Eigen::Vector3f delta = selected[i].local - selected[i - 1].local;
+        if (delta.x() <= 0.25f || delta.norm() < 0.75f) {
+            error = "点焊目标顺序回退或两个焊点距离过近，未输出机器人路径。";
+            return false;
+        }
+    }
+    WeldFeaturePoint start = makeSafeTransitionPoint(
+        selected.front(), true,
+        feature_params.safe_transition_offset_y, feature_params.safe_transition_offset_z,
+        n_bottom, d_bottom, n_side, d_side, n_tangent);
+    WeldFeaturePoint end = makeSafeTransitionPoint(
+        selected.back(), false,
+        feature_params.safe_transition_offset_y, feature_params.safe_transition_offset_z,
+        n_bottom, d_bottom, n_side, d_side, n_tangent);
+    start.is_modeled_gap_sample = end.is_modeled_gap_sample = false;
+    selected.insert(selected.begin(), start);
+    selected.push_back(end);
+    selected_poses.insert(selected_poses.begin(), WeldPoseData{});
+    selected_poses.push_back(WeldPoseData{});
+    // 这里只计算新的首末安全点，焊点直接继承已计算的参考姿态。
+    // 安全点的角度补偿及直腰边界缓和继续使用既有规则。
+    poses = buildOrderedWeldPoses(selected, n_bottom, n_side, n_tangent,
+        torch_params, {}, "legacy", false, 0.0f,
+        path_params.rounded_corner_point_count, selected_poses);
+    features.swap(selected);
+    std::cout << "波纹板点焊模式：斜边焊点=" << features.size() - 2
+        << "，首末安全点=2，总点数=" << features.size()
+        << "；不输出圆角/水平边。只提供位姿，ABB须按逐点点焊启停，不能连续带弧跨点。"
+        << std::endl;
+    return true;
+}
+
 static bool isFiniteWorkpieceOffset(const WorkpieceOffset3f& offset)
 {
     return std::isfinite(offset.x) &&
@@ -4290,8 +4389,8 @@ static bool validateAdaptiveContourParams(
     };
     if (params.mode != "feature_points" &&
         params.mode != "adaptive_contour" &&
-        params.mode != "rounded_features") {
-        return fail("path.mode must be feature_points, adaptive_contour or rounded_features.");
+        params.mode != "rounded_features" && params.mode != "spot_weld") {
+        return fail("path.mode must be feature_points, adaptive_contour, rounded_features or spot_weld.");
     }
     if (!std::isfinite(params.straight_spacing) ||
         !std::isfinite(params.corner_spacing) ||
@@ -4329,8 +4428,9 @@ static bool validateAdaptiveContourParams(
         params.max_bridge_gap <= 0.0f) {
         return fail("path outlier/gap limits must be finite and > 0.");
     }
-    if (params.max_points < 4 || params.max_points > 100) {
-        return fail("path.max_points must be within [4, 100] including transitions.");
+    const int minimum_points = params.mode == "spot_weld" ? 3 : 4;
+    if (params.max_points < minimum_points || params.max_points > 100) {
+        return fail("path.max_points must include transitions and be within [4, 100] ([3, 100] for spot_weld).");
     }
     if (!std::isfinite(params.work_angle_deg) ||
         params.work_angle_deg <= 0.0f || params.work_angle_deg >= 90.0f ||
@@ -4357,7 +4457,8 @@ static bool validateAdaptiveContourParams(
         return fail("path.rounded_pose_strategy and path.rounded_use_corner_pose_interpolation cannot both select experimental modes.");
     }
     if (params.rounded_min_corner_count < 1 ||
-        params.rounded_min_corner_count > params.max_points - 2) {
+        (params.mode != "spot_weld" &&
+         params.rounded_min_corner_count > params.max_points - 2)) {
         return fail("path.rounded_min_corner_count must be within [1, max_points-2].");
     }
     if (params.rounded_visualization_only && params.mode != "rounded_features") {
@@ -6024,7 +6125,7 @@ static int executeWeldSeamExtraction(
     const std::chrono::steady_clock::time_point primary_end_time =
         std::chrono::steady_clock::now();
 
-    // 6.1 三种路径模式都只消费上面已经稳定得到的红色焊缝点。
+    // 6.1 所有路径模式都只消费上面已经稳定得到的红色焊缝点。
     // feature_points 保留四类单点；rounded_features 复用相同四类姿态并在
     // 圆角/直线中点选择实测红点；adaptive_contour 保留连续密集备用路径。
     const std::chrono::steady_clock::time_point feature_start_time =
@@ -6042,7 +6143,8 @@ static int executeWeldSeamExtraction(
             std::cerr << run_result.message << std::endl;
             return -1;
         }
-    } else if (adaptive_params.mode == "rounded_features") {
+    } else if (adaptive_params.mode == "rounded_features" ||
+               adaptive_params.mode == "spot_weld") {
         feature_points = extractRoundedFeaturePath(
             cloud_filtered, is_final_seam,
             N_bottom, D_bottom, N_side, D_side, N_tangent,
@@ -6075,13 +6177,21 @@ static int executeWeldSeamExtraction(
         path_torch_params.recessed_left_lead_angle_deg = adaptive_params.lead_angle_deg;
         path_torch_params.recessed_right_lead_angle_deg = adaptive_params.lead_angle_deg;
     }
-    const std::vector<WeldPoseData> feature_poses = buildOrderedWeldPoses(
+    std::vector<WeldPoseData> feature_poses = buildOrderedWeldPoses(
         feature_points, N_bottom, N_side, N_tangent, path_torch_params,
         rounded_reference_corners,
         adaptive_params.rounded_pose_strategy,
         adaptive_params.rounded_use_corner_pose_interpolation,
         adaptive_params.rounded_pose_outer_blend,
         adaptive_params.rounded_corner_point_count);
+    if (adaptive_params.mode == "spot_weld" && !selectSpotWeldPath(
+            feature_points, feature_poses,
+            N_bottom, D_bottom, N_side, D_side, N_tangent,
+            feature_params, path_torch_params, adaptive_params, path_error)) {
+        run_result.message = path_error;
+        std::cerr << run_result.message << std::endl;
+        return -1;
+    }
     if (adaptive_params.mode == "rounded_features") {
         std::cout << "Rounded pose mode: "
             << (adaptive_params.rounded_pose_strategy == "old_corner_constant"
@@ -6374,6 +6484,11 @@ static int executeWeldSeamExtraction(
         std::cout << "Adaptive contour weld samples: "
             << contour_sample_count << " (path.max_points="
             << adaptive_params.max_points << ", including transitions)" << std::endl;
+    } else if (adaptive_params.mode == "spot_weld") {
+        std::cout << "Spot weld targets: " << straight_midpoint_count
+            << " waist midpoints + 2 non-welding safety points; "
+            << "ABB must stop/start welding at each spot, no continuous arc between spots."
+            << std::endl;
     } else if (adaptive_params.mode == "rounded_features") {
         const size_t modeled_count = static_cast<size_t>(std::count_if(
             feature_points.begin(), feature_points.end(),
@@ -6456,7 +6571,7 @@ weld_seam_sdk::RunResult weld_seam_sdk::run(const RunOptions& options)
 
 const char* weld_seam_sdk::version()
 {
-    return "2.4.13";
+    return "2.4.14";
 }
 
 std::string weld_seam_sdk::commandLineHelp()

@@ -1025,3 +1025,46 @@ python3 gooseneck_weld/tests/fixed_x_regression.py \
 # 备份：operator_sessions/fixed_x_20261202/*_before.yaml；手眼文件本次未修改。
 # 原joint_bisector/shared模式保留用于回退；波纹板算法及ABB文本协议本次未修改。
 # 本次没有执行机器人运动。尚未进行真实硬件验证。
+
+# ==================== 19. 2026-12-07 波纹板斜边中点点焊 ====================
+# 新增path.mode=spot_weld，当前rounded_features等原模式不自动改变。
+# 只输出：起始安全点 -> 每条识别斜边的中点 -> 末尾安全点。
+# 1周期一般4点（2个焊点+2个安全点）；多周期增加焊点，最终总数最多100，不截断。
+# 原角点、圆角5点、水平边中点都不会作为此模式的机器人目标。
+
+# A. 不连接硬件的图形操作（不启动相机、ABB或焊机）：
+cd /home/mini/x86_ros2_ws
+source /opt/ros/humble/setup.bash
+source /home/mini/x86_ros2_ws/install/setup.bash
+ros2 launch cimc camera_weld_operator_abb.launch.py workflow_mode:=offline
+# 先选工件“波纹板corrugated”，再到“波纹板参数 -> 路径算法”选择spot_weld。
+# 选历史PLY；已经裁剪的数据可临时关ROI，未裁剪的数据应按对应拍照位置设ROI。
+# 点击“当前参数离线预览”：只使用当前输入，不立即写正式YAML。
+# 查看result.ply以及点表：中间仅有straight_left_waist/right_waist_midpoint。
+# 首末为start_transition/end_transition（不焊接），安全点围绕第一/最后焊点重建。
+# 点位补偿在“点位偏移”页调：offset.straight_left_waist.x/y/z、straight_right_waist.x/y/z。
+# 改完重新预览，最终确认才写入src/weld_seam_perception/config/weld_seam.yaml。
+# 安全点复用feature.safe_transition_offset_y/z及offset.start/end_transition微调。
+# old_corner_constant策略仍用两旧角姿态插值；独立斜边角仅legacy直线策略生效。
+# 切回rounded_features或feature_points即可恢复原输出，不改手眼或ABB通信协议。
+
+# B. 纯命令行离线验证（下面覆盖仅用于本次处理，不写回正式配置）：
+python3 scripts/offline_weld.py \
+  /home/mini/scut_weld_data/pointclouds/live_20260924_095031_427.ply \
+  operator_sessions/spot_weld_20261207/manual spot \
+  --yaml src/weld_seam_perception/config/weld_seam.yaml \
+  --set pipeline.algorithm=corrugated --set path.mode=spot_weld --set roi.enable=false
+# 打开operator_sessions/spot_weld_20261207/manual/spot_result.ply；CSV为spot_features.csv。
+# roi.enable=false只因该历史输入已裁剪，不能直接当下一次拍照的现场参数。
+
+# C. 完整软件回归（不建立ROS图、不创建相机/ABB连接）：
+python3 x86_weld_seam_test/tests/spot_weld_regression.py \
+  --extractor x86_weld_seam_test/install/bin/weld_seam_extractor \
+  --output operator_sessions/spot_weld_20261207/results
+# results中*_spot_result.ply是点焊版，*_rounded_result.ply为同参数圆角参考。
+# 改动前备份：operator_sessions/spot_weld_20261207/weld_seam_before.yaml、baseline_extractor。
+# ROS节点需重启才能读取新模式；启动日志应为Weld seam SDK 2.4.14或更新版本。
+# 重要：本功能只给点位，不控制点焊时长、电流或起弧；ABB文本也不传weld_enabled。
+# ABB开发者必须按首末安全、中间逐点点焊解释，逐点停稳起/熄弧，点间移动不带弧。
+# 点间路径和枪体避碰仍由ABB侧验证；不得将此点列直接作为连续带弧焊接轨迹。
+# 尚未进行真实硬件验证。

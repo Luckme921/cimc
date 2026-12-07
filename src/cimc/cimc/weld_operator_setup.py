@@ -54,7 +54,16 @@ GROUP_LABELS = {
 }
 ROI_KEYS = ('roi.enable', 'roi.min_x', 'roi.max_x', 'roi.min_y',
             'roi.max_y', 'roi.min_z', 'roi.max_z')
-MODES = ('feature_points', 'rounded_features', 'adaptive_contour')
+MODES = ('feature_points', 'rounded_features', 'adaptive_contour', 'spot_weld')
+MODE_HELP = {
+    'feature_points': '单角点连续焊：四类角点 + 首末安全点。',
+    'rounded_features': '圆角连续焊：内部圆角离散 + 直线中点 + 首末安全点。',
+    'adaptive_contour': '轮廓连续焊：按曲率自适应离散 + 首末安全点。',
+    'spot_weld': ('斜边中点点焊：起始安全点 → 按顺序的左/右斜边中点 → 末尾安全点；'
+                  '不输出平边或圆角。复用原中点位姿、空洞处理及偏移。'
+                  'old_corner_constant策略沿用两旧角姿态插值；独立斜边工作角仅在legacy直线策略下生效。'
+                  '仅输出目标点，不自动起弧；ABB须逐点启停焊接，跨点移动不得带弧。'),
+}
 CAMERA_FIELDS = (
     ('depth_min_mm', '深度下限 / mm'),
     ('depth_max_mm', '深度上限 / mm'),
@@ -73,6 +82,10 @@ WELD_COMMON = (
     ('orientation.protruding_right.work_angle_deg', '凸角右工作角 / °', '45'),
     ('orientation.recessed_left.work_angle_deg', '凹角左工作角 / °', '45'),
     ('orientation.recessed_right.work_angle_deg', '凹角右工作角 / °', '45'),
+    ('orientation.straight_left_waist.work_angle_deg', '左斜边中点/点焊工作角 / °', '45'),
+    ('orientation.straight_right_waist.work_angle_deg', '右斜边中点/点焊工作角 / °', '45'),
+    ('orientation.straight_left_waist.lead_angle_deg', '左斜边中点/点焊前倾角 / °', '0'),
+    ('orientation.straight_right_waist.lead_angle_deg', '右斜边中点/点焊前倾角 / °', '0'),
 )
 HANDEYE_FIELDS = ('matrix_file', 'matrix_key', 'matrix_direction',
                   'matrix_translation_unit')
@@ -761,11 +774,15 @@ class SetupWindow:
 
         mode_box = ttk.LabelFrame(common_page, text='波纹板专用 · 路径算法', padding=12)
         mode_box.pack(fill='x', pady=(0, 10))
-        ttk.Label(mode_box, text='path.mode').pack(side='left')
-        ttk.Combobox(mode_box, textvariable=self.vars['path.mode'], values=MODES,
+        mode_row = ttk.Frame(mode_box)
+        mode_row.pack(fill='x')
+        ttk.Label(mode_row, text='焊接路径模式 · path.mode').pack(side='left')
+        ttk.Combobox(mode_row, textvariable=self.vars['path.mode'], values=MODES,
                      width=24, state='readonly').pack(side='left', padx=12)
-        ttk.Label(mode_box, text='feature_points 单角点 / rounded_features 圆角离散 / adaptive_contour 自适应轮廓',
-                  style='Muted.TLabel').pack(side='left')
+        ttk.Label(mode_row, text='点焊请选择 spot_weld', style='Title.TLabel').pack(side='left')
+        self.path_mode_help = tk.StringVar(value=MODE_HELP.get(self.vars['path.mode'].get(), ''))
+        ttk.Label(mode_box, textvariable=self.path_mode_help, wraplength=950,
+                  style='Safety.TLabel').pack(anchor='w', pady=(6, 0))
         common_box = ttk.LabelFrame(common_page, text='波纹板专用 · 常用姿态与圆角参数', padding=12)
         common_box.pack(fill='x')
         for row, (key, label, _default) in enumerate(WELD_COMMON):
@@ -788,6 +805,7 @@ class SetupWindow:
                 ttk.Entry(groups_box, textvariable=self.vars[f'offset.{group}.{axis}'],
                           width=15).grid(row=row, column=column, padx=(0, 12), pady=3, sticky='w')
         ttk.Label(point_page, text='对应 offset.<参数组>.x / y / z，沿波纹板工件轴，不是相机轴。'
+                  '点焊使用 straight_left_waist / straight_right_waist，以及 start/end_transition；'
                   '鹅颈槽不使用本页补偿，请到“鹅颈槽参数与逐点补偿”页设置。'
                   '离线预览使用当前输入，只有最终确认才写正式 YAML。',
                   style='Muted.TLabel', wraplength=950).pack(anchor='w', pady=(10, 0))
@@ -959,6 +977,8 @@ class SetupWindow:
             self.matrix_info.set(f'标定矩阵不可用：{exc}')
 
     def update_review(self):
+        if hasattr(self, 'path_mode_help'):
+            self.path_mode_help.set(MODE_HELP.get(self.vars['path.mode'].get(), '未知路径模式'))
         if hasattr(self, 'algorithm_scope'):
             self.algorithm_scope.set(algorithm_scope_text(
                 self.vars['pipeline.algorithm'].get(), self.config_path))
@@ -1039,6 +1059,8 @@ class SetupWindow:
                     raise ValueError(f'{key} 必须是有限数')
                 if key.endswith('work_angle_deg') and not 0 < number < 90:
                     raise ValueError(f'{key} 必须在 0–90° 之间（不含端点）')
+                if key.endswith('lead_angle_deg') and abs(number) >= 85:
+                    raise ValueError(f'{key} 必须在 -85–85° 之间（不含端点）')
                 if key == 'path.rounded_corner_spacing' and not 0 < number <= 50:
                     raise ValueError('圆角采样间距必须大于 0 且不超过 50 mm')
                 if key.startswith('feature.safe_transition_') and not 0 <= number <= 100:
@@ -1319,6 +1341,10 @@ class SetupWindow:
                               if preview_current and self.preview_rows else None)
             warning_text = ('算法提示：' + '\n'.join(self.preview_warnings) + '\n\n'
                             if preview_current and self.preview_warnings else '')
+            if (self.vars.get('pipeline.algorithm') is not None and
+                    self.vars['pipeline.algorithm'].get() == 'corrugated' and
+                    self.vars['path.mode'].get() == 'spot_weld'):
+                warning_text += MODE_HELP['spot_weld'] + '\n\n'
             if not messagebox.askyesno('最终确认',
                     ('确认保存配置并结束离线验证？\n\n' if getattr(self, 'offline_only', False) else
                      '确认启动自动链路？\n\n') +

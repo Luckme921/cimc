@@ -100,7 +100,7 @@ source /home/mini/x86_ros2_ws/install/setup.bash
 | 协调 | [`src/cimc/config/weld_task_coordinator.yaml`](src/cimc/config/weld_task_coordinator.yaml) | 拍照命令、TCP 位姿单位、任务同步 |
 | ABB TCP | [`src/cimc/config/data_receiver.yaml`](src/cimc/config/data_receiver.yaml) | 本机监听地址、ABB 来源 IP、第三方通道开关 |
 
-当前焊缝 YAML 使用 `path.mode=rounded_features`，且已启用特定拍照位置的 X/Y ROI 和分类偏移；**不能把它当作所有工件、所有拍照位的通用参数**。`feature_points` 是旧单角点模式，`adaptive_contour` 是备用模式。三种模式输出接口相同，但点数、姿态和可达性均须分别检查。
+当前焊缝 YAML 使用 `path.mode=rounded_features`，且已启用特定拍照位置的 X/Y ROI 和分类偏移；**不能把它当作所有工件、所有拍照位的通用参数**。`feature_points` 是旧单角点模式，`adaptive_contour` 是备用模式。SDK 2.4.14 新增 `spot_weld`：仅左右斜边中点＋首末安全点，操作界面可选，原模式不自动切换。四种模式输出格式相同，但点焊必须由ABB逐点起/熄弧，不能按连续带弧轨迹执行；操作、补偿和离线命令见[波纹板点焊说明](x86_weld_seam_test/README.md#2414--斜边中点点焊)。
 
 鹅颈槽为独立算法后端，`algorithm_overrides` 中的 `pipeline.algorithm=gooseneck` 启用；省略或设为 `corrugated` 时保持波纹板算法。操作窗口增加算法选择与“鹅颈槽参数与逐点补偿”页。也可在原 launch 末尾加 `weld_params_file:=/home/mini/x86_ros2_ws/src/weld_seam_perception/config/gooseneck.yaml`，使用独立配置而保留波纹板现场参数。每次选择一个槽输出8点，原手眼、ABB协议和100点限制继续适用。工具X反向与姿态含义见鹅颈槽README，尚未进行真实硬件验证。
 
