@@ -174,6 +174,32 @@ def maximize_window(window):
     window.focus_force()
 
 
+def bind_page_wheel(canvas):
+    """Give the finished form a page-local wheel binding ahead of widget defaults."""
+    tag = f'PageWheel:{canvas}'
+
+    def scroll(event):
+        number = getattr(event, 'num', None)
+        if number in (4, 5):
+            steps = -1 if number == 4 else 1
+        elif event.delta:
+            steps = -int(math.copysign(max(1, abs(event.delta) // 120), event.delta))
+        else:
+            return
+        canvas.yview_scroll(3 * steps, 'units')
+        return 'break'
+
+    for sequence in ('<Button-4>', '<Button-5>', '<MouseWheel>'):
+        canvas.bind_class(tag, sequence, scroll)
+    widgets = [canvas.master]
+    while widgets:
+        widget = widgets.pop()
+        if isinstance(widget, (tk.Listbox, ttk.Treeview, tk.Text)):
+            continue  # independently scrollable lists keep their native binding
+        widget.bindtags((tag, *widget.bindtags()))
+        widgets.extend(widget.winfo_children())
+
+
 def scrollable_page(notebook, title):
     """Constrain requested height so a long form cannot push actions off screen."""
     frame = ttk.Frame(notebook)
@@ -193,11 +219,7 @@ def scrollable_page(notebook, title):
         canvas.configure(scrollregion=canvas.bbox('all'))
     content.bind('<Configure>', resize)
     canvas.bind('<Configure>', resize)
-    # Local binding, not bind_all: don't steal wheel events from result tables.
-    frame.bind('<Enter>', lambda _e: canvas.focus_set())
-    canvas.bind('<Button-4>', lambda _e: canvas.yview_scroll(-3, 'units'))
-    canvas.bind('<Button-5>', lambda _e: canvas.yview_scroll(3, 'units'))
-    canvas.bind('<MouseWheel>', lambda e: canvas.yview_scroll(-int(e.delta / 120), 'units'))
+    canvas.after_idle(lambda: bind_page_wheel(canvas))
     return content
 
 
@@ -684,10 +706,9 @@ class SetupWindow:
         tabs.pack(fill='both', expand=True)
         capture_tab = ttk.Frame(tabs, padding=16)
         offset_tab = ttk.Frame(tabs, padding=16)
-        goose_tab = ttk.Frame(tabs)
         tabs.add(capture_tab, text='  1  工件与系统公共设置  ')
         tabs.add(offset_tab, text='  2  波纹板参数  ')
-        tabs.add(goose_tab, text='  3  鹅颈槽参数  ')
+        goose_page = scrollable_page(tabs, '  3  鹅颈槽参数  ')
         review_tab = scrollable_page(tabs, '  4  复核与启动  ')
 
         capture_pages = ttk.Notebook(capture_tab)
@@ -743,17 +764,6 @@ class SetupWindow:
         offset_pages.pack(fill='both', expand=True)
         common_page = scrollable_page(offset_pages, '  姿态与路径参数  ')
         point_page = scrollable_page(offset_pages, '  波纹板分类点位偏移  ')
-        goose_canvas = tk.Canvas(goose_tab, highlightthickness=0, background='#f5f8fb')
-        goose_scroll = ttk.Scrollbar(goose_tab, orient='vertical', command=goose_canvas.yview)
-        goose_scroll.pack(side='right', fill='y')
-        goose_canvas.pack(side='left', fill='both', expand=True)
-        goose_canvas.configure(yscrollcommand=goose_scroll.set)
-        goose_page = ttk.Frame(goose_canvas, padding=10)
-        goose_inner = goose_canvas.create_window((0, 0), window=goose_page, anchor='nw')
-        goose_page.bind('<Configure>', lambda _event: goose_canvas.configure(
-            scrollregion=goose_canvas.bbox('all')))
-        goose_canvas.bind('<Configure>', lambda event: goose_canvas.itemconfigure(
-            goose_inner, width=event.width))
 
         backend_box = ttk.LabelFrame(system_page, text='工件选择 · 确认后写入当前 YAML', padding=10)
         backend_box.pack(fill='x', pady=(0, 8))
