@@ -1099,3 +1099,15 @@ ros2 launch cimc camera_weld_operator_abb.launch.py workflow_mode:=manual
 ros2 topic echo /abb/task_timing
 # 状态 message 给出实际两区的 P 序号范围，total_ms 是双区提取合计：
 ros2 topic echo /weld_seam/status --full-length
+
+# 22. 鹅颈槽单次 / 双段离线核对
+source /opt/ros/humble/setup.bash
+source ~/x86_ros2_ws/install/setup.bash
+ros2 launch cimc camera_weld_operator_abb.launch.py workflow_mode:=offline
+# 选 gooseneck → 鹅颈槽参数 → 焊接路径。single 8点；split 11点；pass_a 5点；pass_b 6点。
+# 已裁剪历史文件 /home/mini/scut_weld_data/pointclouds/live_20261104_160336_814.ply 可关 ROI 回放。
+# A 正向 123、反向 321；B 正向 3456、反向 6543。各段进退点随方向换序。
+# 单次焊点3用 corner_2。双段分别调 pass_a_weld_3、pass_b_weld_3 以及 pass_a_safe_3、pass_b_safe_3。
+# 点击“用当前参数离线预览”，逐行核对 P 号、焊点号及补偿。只看效果可取消退出，确认才写 YAML。
+# split 一条轨迹 P1/P5/P6/P11 是过渡点。原 ABB 文本只含位姿，须核对 P4 后停弧、P7 再起弧。
+# 若 ABB 仅支持单条一次起熄弧，分别选 pass_a 和 pass_b，各自确认启动、请求一次。

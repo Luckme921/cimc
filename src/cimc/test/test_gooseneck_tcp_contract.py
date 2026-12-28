@@ -103,6 +103,50 @@ class GooseneckTcpContractTest(unittest.TestCase):
     def test_production_transform_and_abb_frame_preserve_all_eight_poses(self):
         self.assert_wire_contract(self.rows)
 
+    def test_split_pass_order_offsets_and_abb_contract(self):
+        source = '/home/mini/scut_weld_data/pointclouds/live_20261104_160336_814.ply'
+        with tempfile.TemporaryDirectory() as folder:
+            def extract(**settings):
+                values = dict(self.settings)
+                values.update({'gooseneck.' + k: v for k, v in settings.items()})
+                command = preview_command(ROOT, source, folder, 'passes', values)
+                subprocess.run(command, check=True, capture_output=True, text=True, timeout=30)
+                with (Path(folder) / 'passes_features.csv').open(newline='') as stream:
+                    return list(csv.DictReader(stream))
+
+            def xyz(row):
+                return np.array([float(row[k]) for k in 'xyz'])
+
+            def pose(row):
+                return [float(row[k]) for k in ('x', 'y', 'z', 'qw', 'qx', 'qy', 'qz')]
+
+            offsets = {'pass_a_weld_3.dx': '2', 'pass_b_weld_3.dx': '-3',
+                       'pass_a_weld_3.roll': '4', 'pass_b_weld_3.roll': '-9',
+                       'pass_a_safe_3.dy': '1', 'pass_b_safe_3.dy': '-2',
+                       'pass_a_safe_3.roll': '6', 'pass_b_safe_3.roll': '-7'}
+            a = extract(pass_mode='pass_a', **offsets)
+            b = extract(pass_mode='pass_b', **offsets)
+            self.assertEqual([r['weld_number'] for r in a], list('01230'))
+            self.assertEqual([r['weld_number'] for r in b], list('034560'))
+            for path in (a, b):
+                self.assert_wire_contract(path)
+            for weld, safe, dx, dy, distance in [(a[3], a[4], 2, 1, 30), (b[1], b[0], -3, -2, 35)]:
+                np.testing.assert_allclose(xyz(weld)-xyz(self.rows[3]), [dx, 0, 0], atol=1e-8)
+                body = np.array([float(weld['world_torch_body_axis_'+k]) for k in 'xyz'])
+                np.testing.assert_allclose(xyz(safe)-xyz(weld), distance*body+[0,dy,0], atol=1e-8)
+                self.assertFalse(np.allclose(pose(weld)[3:], pose(safe)[3:]))
+            for reverse_a in (False, True):
+                for reverse_b in (False, True):
+                    rows = extract(pass_mode='split', pass_a_direction='reverse' if reverse_a else 'forward',
+                                   pass_b_direction='reverse' if reverse_b else 'forward', **offsets)
+                    expected = (a[::-1] if reverse_a else a) + (b[::-1] if reverse_b else b)
+                    self.assertEqual([r['position_offset_group'] for r in rows],
+                                     [r['position_offset_group'] for r in expected])
+                    self.assertEqual([r['weld_enabled'] for r in rows], list('01110011110'))
+                    self.assertEqual([int(r['order']) for r in rows], list(range(11)))
+                    np.testing.assert_allclose(list(map(pose, rows)), list(map(pose, expected)))
+                    self.assert_wire_contract(rows)
+
     def test_current_goose_and_wave_configs_use_identical_frame_contract(self):
         config = yaml.safe_load((ROOT / 'src/weld_seam_perception/config/weld_seam.yaml').read_text())[
             'weld_seam_node']['ros__parameters']

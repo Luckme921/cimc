@@ -8,6 +8,8 @@ ROLES = (
     ('corner_1', '拐点 1'), ('corner_2', '拐点 2'),
     ('corner_3', '拐点 3'), ('corner_4', '拐点 4'),
     ('weld_end', '末焊点'), ('safe_end', '末尾安全点'),
+    ('pass_a_weld_3', 'A 段焊点 3'), ('pass_a_safe_3', 'A 段 3 侧过渡'),
+    ('pass_b_weld_3', 'B 段焊点 3'), ('pass_b_safe_3', 'B 段 3 侧过渡'),
 )
 OFFSET_FIELDS = ('dx', 'dy', 'dz', 'roll', 'pitch', 'yaw')
 

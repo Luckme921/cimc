@@ -1,4 +1,4 @@
-# 鹅颈槽焊缝 SDK 1.2.0
+# 鹅颈槽焊缝 SDK 1.3.0
 
 Ubuntu 22.04 / ROS 2 Humble 的独立 C++ SDK，与波纹板 SDK 分开安装。来自用户在 Windows 验证的移植包，提取核心保留原来的几何逻辑。原始压缩包存于 [upstream](upstream/gooseneck_weld_portable.zip)，SHA256：`a0c5b9b7b4df92ece23932858db069263927120d4a213e04cc90c508be37b601`。桌面原文件未修改。
 
@@ -10,11 +10,28 @@ Ubuntu 22.04 / ROS 2 Humble 的独立 C++ SDK，与波纹板 SDK 分开安装。
 | [gooseneck_trajectory.hpp](gooseneck_trajectory.hpp) | 每槽六个实测焊点、两个安全点、工具框架与逐点补偿 |
 | [sdk.cpp](sdk.cpp) | PLY/ROI、参数校验、选择槽、CSV/PLY规范化与计时 |
 | [SDK头文件](include/gooseneck_sdk/gooseneck_sdk.hpp) | `gooseneck_sdk::run()`，复用当前RunOptions/RunResult传输契约 |
-| [ROS YAML](../src/weld_seam_perception/config/gooseneck.yaml) | 完整可调参数，含八点的平移与旋转 |
+| [ROS YAML](../src/weld_seam_perception/config/gooseneck.yaml) | 单次与双段的点序、方向、平移与旋转 |
 | [回归测试](tests/regression.py) | 从原始包编译基线，比较真实点云与工具轴、补偿、距离 |
 | [离线测试脚本](../scripts/offline_weld.py) | 直接读取ROS YAML，使用与操作界面相同的参数分流 |
 
 当前ROS节点根据 `algorithm_overrides` 中的 `pipeline.algorithm` 分流：省略或 `corrugated` 是原波纹板，`gooseneck` 是本算法。波纹板源码、默认配置和手眼/ABB协议没有替换。节点进程内调用对应共享库；Python便利接口和人工界面使用同一SDK的CLI。
+
+## 单槽分两段焊接
+
+在“鹅颈槽参数 → 焊接路径”中选择模式。焊点号始终按原几何编号 1～6，P 号按本次输出顺序从 1 开始。旧配置省略 `gooseneck.pass_mode` 时沿用 single。
+
+| pass_mode | 点数 | 正向路径，T 表示过渡点 |
+| --- | ---: | --- |
+| single | 8 | T1 → 1 → 2 → 3 → 4 → 5 → 6 → T6 |
+| pass_a | 5 | T1 → 1 → 2 → 3A → T3A |
+| pass_b | 6 | T3B → 3B → 4 → 5 → 6 → T6 |
+| split | 11 | 先输出 A 段，再输出 B 段，分别保留首尾过渡点 |
+
+- `gooseneck.pass_a_direction` 和 `gooseneck.pass_b_direction` 各选 `forward` 或 `reverse`。反向将整段倒序，过渡点跟随对应端点，工具坐标系仍按原几何定义。
+- 单次的焊点 3 对应 `corner_2`。分段使用 `pass_a_weld_3`、`pass_b_weld_3`，分别相对同一个实测点和基准姿态补偿。旧配置缺少分段字段时，从对应的 `corner_2` 字段取初值，显式填写 0 可取消该项补偿。
+- `pass_a_safe_3`、`pass_b_safe_3` 各自继承本段焊点 3 的补偿后位姿。沿 TCP 到枪体方向退让 `pass_a_clearance_mm` 或 `pass_b_clearance_mm`，再加相机 XYZ 平移和局部转角。默认 30 和 35 mm 供预览，实际间隙须按夹具核对。原 `clearance_mm` 控制 1、6 两侧。
+- CSV 增加 `pass_id`、`pass_order`（段内从 0 开始）、`weld_number`（过渡为 0）。PLY 浅蓝线包含两段间转场，粉色为段内焊缝。重合点可按参数组单独高亮。
+- **ABB 接口**。split 只发送一条 11 点位姿列表。A 段焊点在 P2～P4，B 段在 P7～P10。P1、P5、P6、P11 为过渡点。原文本没有起熄弧标记。若控制器只支持每条轨迹一次起熄弧，分别选择 pass_a 与 pass_b，分两次请求。该模式选择在节点启动时读取。
 
 ## 与波纹板的区别
 
@@ -22,7 +39,7 @@ Ubuntu 22.04 / ROS 2 Humble 的独立 C++ SDK，与波纹板 SDK 分开安装。
 | --- | --- | --- |
 | 参考结构 | L底板、波纹侧面与周期四类角 | 两平行立面和底板，识别一个或多个U槽 |
 | 红色焊缝 | 当前稳定SDK的平面/法向/轮廓流程 | XYZ几何，分层侧边接触线，局部底面中值及L圆角高度补偿 |
-| 轨迹 | 三种path.mode，四类角/圆角与直线中点 | 每槽固定8点，竖缝、底部四个转角及两个安全点 |
+| 轨迹 | 三种path.mode，四类角/圆角与直线中点 | 单次 8 点、双段 11 点，或单独输出 A / B 段 |
 | 默认姿态 | 当前配置的旧角点继承策略 | ROS推荐固定绿/黄平面交线X；SDK无参数时仍为原共享姿态 |
 | 平移补偿 | `offset.*` 沿工件坐标轴 | `gooseneck.*.dx/dy/dz` 沿相机XYZ |
 | ROS输出 | mm CSV、相机PoseArray(m)、wxyz列 | 相同，继续复用手眼与ABB节点 |
@@ -98,9 +115,9 @@ CSV追加`reference_intersection_x/y/z`和`tool_x_intersection_error_deg`，后�
 
 - `gooseneck.vertical_length_mm=40`：两端竖缝从局部底面起的高度上限。实际末端吸附实测点，可能略小于设定值；不是整条轨迹总长。
 - `gooseneck.clearance_mm=30`：首末安全点退距mm，默认30。
-- `gooseneck.groove_index=1`：按参考横轴位置从小到大选择一个槽，一次输出完整8点。双槽可选1或2；不把跨槽移动误当成连续焊接。
+- `gooseneck.groove_index=1`：按参考横轴位置从小到大选择一个槽，按 pass_mode 输出路径。双槽可选1或2；不把跨槽移动误当成连续焊接。
 - `roi.*`：沿用相机XYZ/mm裁剪。独立鹅颈槽YAML默认全范围；已裁剪数据可直接处理。全幅数据应包含槽、底板和两平行参考立面。底板或立面支持不足时，原算法即不能可靠提取，不能仅删除几何检查。
-- `gooseneck.<角色>.dx/dy/dz/roll/pitch/yaw`：8角色×6字段，默认均0，见YAML完整示例。
+- `gooseneck.<角色>.dx/dy/dz/roll/pitch/yaw`：单次 8 个角色，另有 4 个分段专用角色，见 YAML 示例。
 
 SDK支持ASCII/二进制PLY，由PCL读取XYZ，法向非必需。原始压缩包仅支持严格的二进制XYZ+法向字段；本集成只规范化输入输出，几何提取仍依据XYZ。SDK内部在独立临时目录生成，成功后发布结果，原始点云文件不被覆盖。
 

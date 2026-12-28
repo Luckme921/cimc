@@ -28,7 +28,7 @@ def main():
     except (OSError, ValueError, RuntimeError) as exc:
         print(exc, file=sys.stderr)
         return 1
-    print(f'Poses: {len(rows)} ({len(rows)//8} grooves)')
+    print(f'Poses: {len(rows)} (1 groove)')
     print(f'PLY: {result}')
     print(f'CSV: {result.with_name(args.output_prefix + "_features.csv")}')
     return 0

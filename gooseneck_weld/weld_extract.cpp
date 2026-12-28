@@ -358,6 +358,8 @@ Extracted extract(const std::string& path,double verticalLength,const gooseneck:
     throw std::runtime_error("U "+std::to_string(i+1)+": "+error.what());
    }
   }
+#ifndef GOOSENECK_NO_MAIN
+  // The SDK writes its own selected pass list and preview after segmentation.
   std::vector<gooseneck::PreviewPoint> markers;
   for(size_t i=0;i<paths.size();++i){
    const auto name=stem+"_U"+std::to_string(i+1)+"_trajectory";
@@ -375,6 +377,7 @@ Extracted extract(const std::string& path,double verticalLength,const gooseneck:
   combined.close();
   if(!combined)throw std::runtime_error("Cannot write combined PLY: "+resultPath);
   std::cout<<resultPath<<": "<<paths.size()*8<<" poses overlaid on segmented cloud\n";
+#endif
   extracted.paths=std::move(paths);
  }
  std::cout<<path<<": U plates="<<sections.size()<<", depth="<<depth

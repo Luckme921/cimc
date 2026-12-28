@@ -24,12 +24,12 @@ import numpy as np
 import yaml
 
 try:
-    from cimc.weld_algorithm import (BACKENDS, GOOSENECK_DEFAULTS, GOOSENECK_FIELDS,
-                                    GOOSENECK_ROLES, preview_command, validate_gooseneck)
+    from cimc.weld_algorithm import (BACKENDS, GOOSENECK_CHOICES, GOOSENECK_DEFAULTS, GOOSENECK_FIELDS,
+                                    GOOSENECK_ROLES, preview_command, role_enabled, validate_gooseneck)
 except ModuleNotFoundError:
     # The manual launch also executes this source file directly.
-    from weld_algorithm import (BACKENDS, GOOSENECK_DEFAULTS, GOOSENECK_FIELDS,
-                                GOOSENECK_ROLES, preview_command, validate_gooseneck)
+    from weld_algorithm import (BACKENDS, GOOSENECK_CHOICES, GOOSENECK_DEFAULTS, GOOSENECK_FIELDS,
+                                GOOSENECK_ROLES, preview_command, role_enabled, validate_gooseneck)
 
 try:
     from cimc.weld_roi_batch import BOUND_KEYS, profile_text, run_roi_batch, validate_regions
@@ -486,8 +486,12 @@ class PreviewWindow:
             offset_frame = ('camera' if row.get('tool_x_reference') in (
                 'gooseneck_transverse', 'base_front_intersection')
                             else 'workpiece')
+            feature = row['feature_type']
+            if row.get('pass_id') in ('pass_a', 'pass_b'):
+                label = '过渡' if row['weld_enabled'] == '0' else '焊点 ' + row['weld_number']
+                feature = f"{row['pass_id'][-1].upper()} 段 · {label}"
             values = (
-                f'P{order + 1}', row['feature_type'], row['position_offset_group'],
+                f'P{order + 1}', feature, row['position_offset_group'],
                 '/'.join(row[f'applied_offset_{offset_frame}_{axis}'] for axis in 'xyz'),
                 row['point_source'],
                 '/'.join(row[axis] for axis in 'xyz'),
@@ -659,6 +663,8 @@ class SetupWindow:
         for key, _label, default in WELD_COMMON:
             self.vars[key] = tk.StringVar(value=self.original.get(key, default))
         for key, default in {'pipeline.algorithm': 'corrugated', **GOOSENECK_DEFAULTS}.items():
+            if key.startswith(('gooseneck.pass_a_weld_3.', 'gooseneck.pass_b_weld_3.')):
+                default = self.original.get('gooseneck.corner_2.' + key.split('.')[-1], default)
             self.vars[key] = tk.StringVar(value=self.original.get(key, default))
         self.camera_vars = {key: tk.StringVar(value=str(self.camera_params[key]))
                             for key, _label in CAMERA_FIELDS}
@@ -787,11 +793,33 @@ class SetupWindow:
             '未接硬件请用workflow_mode:=offline，不影响历史PLY预览。'),
             wraplength=930, style='Muted.TLabel').pack(anchor='w', pady=12)
 
-        goose_common = ttk.LabelFrame(goose_page, text='单次选择一个槽输出 8 点', padding=10)
+        passes = ttk.LabelFrame(goose_page, text='焊接路径 · 同一槽', padding=10)
+        passes.pack(fill='x', pady=(0, 8))
+        self.pass_widgets = {}
+        self.pass_hint = tk.StringVar()
+        for index, (key, label) in enumerate((
+                ('pass_mode', '输出模式'), ('pass_a_direction', 'A 段方向'),
+                ('pass_b_direction', 'B 段方向'), ('pass_a_clearance_mm', 'A 段 3 侧退距 / mm'),
+                ('pass_b_clearance_mm', 'B 段 3 侧退距 / mm'))):
+            name = 'gooseneck.' + key
+            row, column = divmod(index, 3)
+            ttk.Label(passes, text=label).grid(row=row, column=2*column, sticky='w', pady=4)
+            if name in GOOSENECK_CHOICES:
+                control = ttk.Combobox(passes, textvariable=self.vars[name],
+                                       values=GOOSENECK_CHOICES[name], width=12, state='readonly')
+            else:
+                control = ttk.Entry(passes, textvariable=self.vars[name], width=13)
+            control.grid(row=row, column=2*column+1, padx=(6, 18), sticky='w')
+            self.pass_widgets[name] = control
+        ttk.Label(passes, text='single 单次 8 点    split 两段合并 11 点    pass_a 仅 A 段 5 点    pass_b 仅 B 段 6 点'
+                  '    |    forward 正向    reverse 反向').grid(row=2, column=0, columnspan=6, sticky='w', pady=4)
+        ttk.Label(passes, textvariable=self.pass_hint, style='Safety.TLabel',
+                  wraplength=890).grid(row=3, column=0, columnspan=6, sticky='w')
+        goose_common = ttk.LabelFrame(goose_page, text='槽位与工具姿态', padding=10)
         goose_common.pack(fill='x')
         for row, (key, label) in enumerate((
                 ('gooseneck.vertical_length_mm', '两端竖缝长度上限 / mm'),
-                ('gooseneck.clearance_mm', '起止安全退距 / mm'),
+                ('gooseneck.clearance_mm', '焊点 1、6 侧退距 / mm'),
                 ('gooseneck.groove_index', '槽号（按相机横向从小到大，起始1）'),
                 ('gooseneck.orientation_mode', '姿态：fixed_workpiece_x固定交线X / 另两项为旧模式'),
                 ('gooseneck.body_tilt_deg', '整体抬枪修正 / °（-30~30，+远离底板）'),
@@ -799,12 +827,9 @@ class SetupWindow:
                 ('gooseneck.tool_x_positive', '工具 X 正负：true 朝相机+X / false 反向'),
                 ('gooseneck.tool_z_to_body', '工具 +Z：false 枪体→TCP / true TCP→枪体'))):
             ttk.Label(goose_common, text=label).grid(row=row, column=0, sticky='w', pady=3)
-            if key.endswith(('tool_x_positive', 'tool_z_to_body')):
+            if key in GOOSENECK_CHOICES:
                 widget = ttk.Combobox(goose_common, textvariable=self.vars[key],
-                                      values=('false', 'true'), state='readonly', width=15)
-            elif key.endswith('orientation_mode'):
-                widget = ttk.Combobox(goose_common, textvariable=self.vars[key],
-                                      values=('fixed_workpiece_x', 'joint_bisector', 'shared'), state='readonly', width=22)
+                                      values=GOOSENECK_CHOICES[key], state='readonly', width=22)
             else:
                 widget = ttk.Entry(goose_common, textvariable=self.vars[key], width=17)
             widget.grid(row=row, column=1, padx=12)
@@ -815,8 +840,12 @@ class SetupWindow:
         for row, (role, label) in enumerate(GOOSENECK_ROLES, 1):
             ttk.Label(goose_offsets, text=f'{role} · {label}').grid(row=row, column=0, sticky='w', pady=3)
             for column, field in enumerate(GOOSENECK_FIELDS, 1):
-                ttk.Entry(goose_offsets, textvariable=self.vars[f'gooseneck.{role}.{field}'],
-                          width=9).grid(row=row, column=column, padx=5)
+                name = f'gooseneck.{role}.{field}'
+                control = ttk.Entry(goose_offsets, textvariable=self.vars[name], width=9)
+                control.grid(row=row, column=column, padx=5)
+                self.pass_widgets[name] = control
+        ttk.Label(goose_page, text='分段焊点 3 各自相对同一实测点补偿。3 侧过渡点继承本段焊点的位姿，'
+                  '沿枪体方向退让，再叠加本行平移和转角。反向只改变顺序。', wraplength=930).pack(anchor='w')
         ttk.Label(goose_page, text='ROI 共用“点云与 ROI”页。鹅颈槽独立补偿不使用波纹板 offset.*。'
                   '安全点位置先继承邻接焊点补偿再叠加自身补偿。'
                   '工具 X 翻转会改变绕 Z 的角度180°，真机前须核对TCP轴。',
@@ -1160,7 +1189,28 @@ class SetupWindow:
         except (ValueError, OSError) as exc:
             self.matrix_info.set(f'标定矩阵不可用：{exc}')
 
+    def update_pass_controls(self):
+        mode = self.vars['gooseneck.pass_mode'].get()
+        for key, widget in self.pass_widgets.items():
+            enabled = role_enabled(key.split('.')[1], mode)
+            normal = 'readonly' if key in GOOSENECK_CHOICES else 'normal'
+            widget.configure(state=normal if enabled else 'disabled')
+        if mode == 'single':
+            self.pass_hint.set('过渡 → 1 → 2 → 3 → 4 → 5 → 6 → 过渡')
+            return
+        paths = []
+        for name, numbers in [('a', '123'), ('b', '3456')]:
+            if mode not in ('split', 'pass_' + name):
+                continue
+            if self.vars[f'gooseneck.pass_{name}_direction'].get() == 'reverse':
+                numbers = numbers[::-1]
+            paths.append(name.upper() + ' 段  过渡 → ' + ' → '.join(numbers) + ' → 过渡')
+        if mode == 'split':
+            paths.append('P5、P6 为转场点。ABB 只接收位姿，需由控制器分段起熄弧。')
+        self.pass_hint.set('    |    '.join(paths))
+
     def update_review(self):
+        self.update_pass_controls()
         if self.batch_enabled() and self.offline_only:
             self.approve_button.configure(text='保存离线分区并退出')
         elif self.batch_enabled():
@@ -1245,8 +1295,7 @@ class SetupWindow:
                 if not math.isfinite(number) or abs(number) > 100:
                     raise ValueError(f'{key} 必须是有限数，绝对值不超过 100 mm')
                 value = format(number, '.9g')
-            elif key.startswith('gooseneck.') and key not in (
-                    'gooseneck.tool_x_positive', 'gooseneck.tool_z_to_body', 'gooseneck.orientation_mode'):
+            elif key.startswith('gooseneck.') and key not in GOOSENECK_CHOICES:
                 value = format(float(value), '.15g')
             elif key == 'path.rounded_corner_point_count':
                 count = int(value)
@@ -1279,10 +1328,15 @@ class SetupWindow:
             raise ValueError('安全点 +Y 和 +Z 不可同时为 0')
         changes = {}
         for key, value in wanted.items():
+            # Freeze the two independent corrections when splitting an old profile.
+            # An explicit zero must override a non-zero legacy corner_2 correction.
+            if key.startswith(('gooseneck.pass_a_weld_3.', 'gooseneck.pass_b_weld_3.')) and key not in self.original:
+                if wanted.get('gooseneck.pass_mode', 'single') != 'single':
+                    changes[key] = value
+                continue
             previous = self.original.get(key, PARAMETER_DEFAULTS.get(key, value))
             if (key.startswith('offset.') or
-                    (key.startswith('gooseneck.') and key not in (
-                        'gooseneck.tool_x_positive', 'gooseneck.tool_z_to_body', 'gooseneck.orientation_mode')) or
+                    (key.startswith('gooseneck.') and key not in GOOSENECK_CHOICES) or
                     (key.startswith('roi.') and key != 'roi.enable') or
                     key in {item[0] for item in WELD_COMMON}):
                 # YAML often spells the same number as 1.000 or 188.380. Do not
@@ -1643,6 +1697,9 @@ class SetupWindow:
                               if preview_current and self.preview_rows else None)
             warning_text = ('算法提示：' + '\n'.join(self.preview_warnings) + '\n\n'
                             if preview_current and self.preview_warnings else '')
+            if (self.vars.get('pipeline.algorithm') and self.vars['pipeline.algorithm'].get() == 'gooseneck'
+                    and self.vars['gooseneck.pass_mode'].get() == 'split'):
+                warning_text += self.pass_hint.get() + '\n\n'
             weld_target = self.config_path
             if dual_runtime:
                 weld_target = Path(os.environ['CIMC_RUNTIME_WELD_FILE'])

@@ -20,9 +20,18 @@ weld_seam_node:
       - "roi.max_y=inf"
       - "roi.min_z=-inf"
       - "roi.max_z=inf"
-      # 每槽8点：safe_start,weld_start,corner_1..4,weld_end,safe_end。
-      # 槽号按参考横轴(+相机X为正)排序，从1开始。一次仅输出一个完整槽，
-      # 不将槽与槽之间的移动误拼接成焊接轨迹，远低于ABB的100点上限。
+      # 焊点 1~6 对应 weld_start、corner_1、corner_2、corner_3、corner_4、weld_end。
+      # single 维持原 8 点。split 按 A(5 点) + B(6 点) 一次发送 11 点。
+      # pass_a / pass_b 可单独输出一段。方向 forward 正向，reverse 整段倒序，工具轴不翻转。
+      # A 正向 1→2→3，B 正向 3→4→5→6。各段首尾额外带过渡点。
+      # split 时 P1/P5/P6/P11 都是过渡点。原 ABB 协议只传位姿，控制器须识别分段。
+      - "gooseneck.pass_mode=single"
+      - "gooseneck.pass_a_direction=forward"
+      - "gooseneck.pass_b_direction=forward"
+      # 焊点 3 侧各自沿 TCP→枪体方向退让的距离（mm）。需按实际夹具复核。
+      - "gooseneck.pass_a_clearance_mm=30"
+      - "gooseneck.pass_b_clearance_mm=35"
+      # 槽号按相机横向从小到大，从 1 开始。
       - "gooseneck.groove_index=1"
       # 两端竖缝从底部起的高度上限，默认40mm，并非路径总长。
       # 输出端点吸附真实焊缝采样，实际高度可能略小于该值。
@@ -112,3 +121,31 @@ weld_seam_node:
       - "gooseneck.safe_end.roll=0"
       - "gooseneck.safe_end.pitch=0"
       - "gooseneck.safe_end.yaw=0"
+      # 分段焊点 3 使用独立的绝对补偿（相机 XYZ mm、局部旋转 °）。
+      # 缺少的字段沿用旧 corner_2 的相应值，显式 0 表示零补偿。
+      # 两个 safe_3 继承各自焊点 3 的位姿和退距，再叠加本行平移与局部旋转。
+      # fixed_workpiece_x 下 pitch 和 yaw 须为 0。
+      - "gooseneck.pass_a_weld_3.dx=0"
+      - "gooseneck.pass_a_weld_3.dy=0"
+      - "gooseneck.pass_a_weld_3.dz=0"
+      - "gooseneck.pass_a_weld_3.roll=0"
+      - "gooseneck.pass_a_weld_3.pitch=0"
+      - "gooseneck.pass_a_weld_3.yaw=0"
+      - "gooseneck.pass_a_safe_3.dx=0"
+      - "gooseneck.pass_a_safe_3.dy=0"
+      - "gooseneck.pass_a_safe_3.dz=0"
+      - "gooseneck.pass_a_safe_3.roll=0"
+      - "gooseneck.pass_a_safe_3.pitch=0"
+      - "gooseneck.pass_a_safe_3.yaw=0"
+      - "gooseneck.pass_b_weld_3.dx=0"
+      - "gooseneck.pass_b_weld_3.dy=0"
+      - "gooseneck.pass_b_weld_3.dz=0"
+      - "gooseneck.pass_b_weld_3.roll=0"
+      - "gooseneck.pass_b_weld_3.pitch=0"
+      - "gooseneck.pass_b_weld_3.yaw=0"
+      - "gooseneck.pass_b_safe_3.dx=0"
+      - "gooseneck.pass_b_safe_3.dy=0"
+      - "gooseneck.pass_b_safe_3.dz=0"
+      - "gooseneck.pass_b_safe_3.roll=0"
+      - "gooseneck.pass_b_safe_3.pitch=0"
+      - "gooseneck.pass_b_safe_3.yaw=0"

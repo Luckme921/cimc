@@ -104,7 +104,19 @@ inline V nearest(const std::vector<Sample>& points,double x,double y,double heig
  return best->world;
 }
 
+inline std::array<V,3> applyAngles(std::array<V,3> frame,V angles){
+  auto& [x,y,z]=frame;
+  y=rotate(y,x,angles.x);
+  z=rotate(z,x,angles.x);
+  x=rotate(x,y,angles.y);
+  z=rotate(z,y,angles.y);
+  x=rotate(x,z,angles.z);
+  y=rotate(y,z,angles.z);
+  return frame;
+}
+
 struct Trajectory {
+ std::array<V,3> thirdWeldFrame{};
  std::array<V,8> position{},nominal{},body{},toolX{},toolY{},toolZ{};
  std::array<V,8> sideNormal{};
  std::array<V,8> jointReferenceNormal{};
@@ -172,17 +184,6 @@ inline Trajectory makeTrajectory(const Samples& samples,
   sharedBody=unit(rotate(sharedBody,unit(sharedBody.cross(baseNormal)),options.bodyTiltDegrees));
  const V sharedZ=sharedBody*bodySign;
  const std::array<V,3> sharedFrame{seamX,unit(sharedZ.cross(seamX)),sharedZ};
- auto applyAngles=[](std::array<V,3> frame,V angles){
-  auto& [x,y,z]=frame;
-  y=rotate(y,x,angles.x);
-  z=rotate(z,x,angles.x);
-  x=rotate(x,y,angles.y);
-  z=rotate(z,y,angles.y);
-  x=rotate(x,z,angles.z);
-  y=rotate(y,z,angles.z);
-  return frame;
- };
-
  // Safety point translation follows the open side of each upright joint.
  auto retreatDirection=[&](V jointNormal,V travel,V angles){
   const V z=unit(jointNormal)*bodySign;
@@ -219,6 +220,7 @@ inline Trajectory makeTrajectory(const Samples& samples,
    const V x=unit(seamX-z*seamX.dot(z));
    frame={x,unit(z.cross(x)),z};
   }
+  if(i==3) path.thirdWeldFrame=frame;
   const auto [x,y,z]=applyAngles(frame,options.offsets[i].angles);
   path.toolX[i]=x;
   path.toolY[i]=y;
@@ -265,7 +267,12 @@ struct PreviewPoint {
  Color color;
 };
 
-inline void appendTrajectoryPreview(std::vector<PreviewPoint>& points,const Trajectory& path){
+struct DisplayPose {
+ V position, body, toolX, toolY, toolZ;
+ bool safe;
+};
+
+inline void appendTrajectoryPreview(std::vector<PreviewPoint>& points,const std::vector<DisplayPose>& path){
  constexpr double trajectoryRadius=0.18;
  constexpr double axisRadius=0.22;
  constexpr double markerWidthRadius=0.15;
@@ -299,25 +306,35 @@ inline void appendTrajectoryPreview(std::vector<PreviewPoint>& points,const Traj
  constexpr Color safeLine{120,210,255};
  constexpr Color torchAxis{255,255,255};
  constexpr Color toolXAxis{180,255,0};
- for(size_t i=1;i<path.position.size();++i){
-  const bool safeMove=i==1||i+1==path.position.size();
-  line(path.position[i-1],path.position[i],safeMove?safeLine:weldLine,trajectoryRadius);
+ for(size_t i=1;i<path.size();++i){
+  const bool safeMove=path[i-1].safe||path[i].safe;
+  line(path[i-1].position,path[i].position,safeMove?safeLine:weldLine,trajectoryRadius);
  }
- for(size_t i=0;i<path.position.size();++i){
-  const V p=path.position[i];
-  const bool safePoint=i==0||i+1==path.position.size();
+ for(size_t i=0;i<path.size();++i){
+  const V p=path[i].position;
+  const bool safePoint=path[i].safe;
   const Color marker=safePoint?Color{75,230,255}:Color{255,20,147};
   constexpr double markerReach=3;
-  for(V axis:{path.toolX[i],path.toolY[i],path.toolZ[i]})
+  for(V axis:{path[i].toolX,path[i].toolY,path[i].toolZ})
    line(p-axis*markerReach,p+axis*markerReach,marker,markerWidthRadius);
-  line(p+path.body[i]*0.5,p+path.body[i]*12,torchAxis,axisRadius);
-  const V arrowTip=p+path.toolX[i]*16;
-  const V arrowBase=arrowTip-path.toolX[i]*4;
-  const V wing=path.toolY[i]*2;
-  line(p+path.toolX[i]*0.5,arrowTip,toolXAxis,axisRadius);
+  line(p+path[i].body*0.5,p+path[i].body*12,torchAxis,axisRadius);
+  const V arrowTip=p+path[i].toolX*16;
+  const V arrowBase=arrowTip-path[i].toolX*4;
+  const V wing=path[i].toolY*2;
+  line(p+path[i].toolX*0.5,arrowTip,toolXAxis,axisRadius);
   line(arrowTip,arrowBase+wing,toolXAxis,axisRadius);
   line(arrowTip,arrowBase-wing,toolXAxis,axisRadius);
  }
+}
+
+inline DisplayPose displayPose(const Trajectory& path, size_t i){
+ return {path.position[i],path.body[i],path.toolX[i],path.toolY[i],path.toolZ[i],i==0||i==7};
+}
+
+inline void appendTrajectoryPreview(std::vector<PreviewPoint>& points,const Trajectory& path){
+ std::vector<DisplayPose> poses;
+ for(size_t i=0;i<path.position.size();++i) poses.push_back(displayPose(path,i));
+ appendTrajectoryPreview(points,poses);
 }
 
 }  // namespace gooseneck

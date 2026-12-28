@@ -4,13 +4,26 @@ import math
 
 BACKENDS = ('corrugated', 'gooseneck')
 GOOSENECK_ROLES = (
-    ('safe_start', '起始安全点'), ('weld_start', '起焊点'),
-    ('corner_1', '拐点 1'), ('corner_2', '拐点 2'),
-    ('corner_3', '拐点 3'), ('corner_4', '拐点 4'),
-    ('weld_end', '末焊点'), ('safe_end', '末尾安全点'),
+    ('safe_start', '焊点 1 侧过渡'), ('weld_start', '焊点 1'),
+    ('corner_1', '焊点 2'), ('corner_2', '焊点 3 · 单次'),
+    ('corner_3', '焊点 4'), ('corner_4', '焊点 5'),
+    ('weld_end', '焊点 6'), ('safe_end', '焊点 6 侧过渡'),
+    ('pass_a_weld_3', 'A 段焊点 3'), ('pass_a_safe_3', 'A 段 3 侧过渡'),
+    ('pass_b_weld_3', 'B 段焊点 3'), ('pass_b_safe_3', 'B 段 3 侧过渡'),
 )
+GOOSENECK_CHOICES = {
+    'gooseneck.pass_mode': ('single', 'split', 'pass_a', 'pass_b'),
+    'gooseneck.pass_a_direction': ('forward', 'reverse'),
+    'gooseneck.pass_b_direction': ('forward', 'reverse'),
+    'gooseneck.orientation_mode': ('fixed_workpiece_x', 'joint_bisector', 'shared'),
+    'gooseneck.tool_x_positive': ('false', 'true'),
+    'gooseneck.tool_z_to_body': ('false', 'true'),
+}
 GOOSENECK_FIELDS = ('dx', 'dy', 'dz', 'roll', 'pitch', 'yaw')
 GOOSENECK_DEFAULTS = {
+    'gooseneck.pass_mode': 'single',
+    'gooseneck.pass_a_direction': 'forward', 'gooseneck.pass_b_direction': 'forward',
+    'gooseneck.pass_a_clearance_mm': '30', 'gooseneck.pass_b_clearance_mm': '35',
     'gooseneck.vertical_length_mm': '40', 'gooseneck.clearance_mm': '30',
     'gooseneck.groove_index': '1', 'gooseneck.tool_x_positive': 'true',
     'gooseneck.tool_z_to_body': 'false',
@@ -22,16 +35,26 @@ GOOSENECK_DEFAULTS = {
 }
 
 
+def role_enabled(role, mode):
+    if role.startswith('pass_a_'):
+        return mode in ('split', 'pass_a')
+    if role.startswith('pass_b_'):
+        return mode in ('split', 'pass_b')
+    if role == 'corner_2':
+        return mode == 'single'
+    if role in ('safe_start', 'weld_start', 'corner_1'):
+        return mode != 'pass_b'
+    if role in ('safe_end', 'weld_end', 'corner_3', 'corner_4'):
+        return mode != 'pass_a'
+    return True
+
+
 def validate_gooseneck(values):
     for key, default in GOOSENECK_DEFAULTS.items():
         value = str(values.get(key, default)).strip()
-        if key == 'gooseneck.orientation_mode':
-            if value not in ('shared', 'joint_bisector', 'fixed_workpiece_x'):
-                raise ValueError('鹅颈槽姿态模式必须为 shared / joint_bisector / fixed_workpiece_x')
-            continue
-        if default in ('true', 'false'):
-            if value not in ('true', 'false'):
-                raise ValueError(f'{key} 必须为 true / false')
+        if key in GOOSENECK_CHOICES:
+            if value not in GOOSENECK_CHOICES[key]:
+                raise ValueError(f'{key} 请选择 {" / ".join(GOOSENECK_CHOICES[key])}')
             continue
         number = float(value)
         if not math.isfinite(number):
@@ -54,8 +77,11 @@ def validate_gooseneck(values):
         if float(values.get('gooseneck.side_lean_deg', '0')) != 0:
             raise ValueError('固定交线X模式要求side_lean_deg=0；左右侧倾会改变X方向')
         for role, _ in GOOSENECK_ROLES:
+            if not role_enabled(role, values.get('gooseneck.pass_mode', 'single')):
+                continue
             for field in ('pitch', 'yaw'):
-                if float(values.get(f'gooseneck.{role}.{field}', '0')) != 0:
+                default = values.get('gooseneck.corner_2.' + field, '0') if role.endswith('_weld_3') else '0'
+                if float(values.get(f'gooseneck.{role}.{field}', default)) != 0:
                     raise ValueError(f'固定交线X模式要求 {role}.{field}=0；用roll绕固定X调枪角')
 
 
