@@ -489,7 +489,7 @@ class PreviewWindow:
             feature = row['feature_type']
             if row.get('pass_id') in ('pass_a', 'pass_b'):
                 label = '过渡' if row['weld_enabled'] == '0' else '焊点 ' + row['weld_number']
-                feature = f"{row['pass_id'][-1].upper()} 段 · {label}"
+                feature = f"槽{row['groove']} · {row['pass_id'][-1].upper()} 段 · {label}"
             values = (
                 f'P{order + 1}', feature, row['position_offset_group'],
                 '/'.join(row[f'applied_offset_{offset_frame}_{axis}'] for axis in 'xyz'),
@@ -793,7 +793,7 @@ class SetupWindow:
             '未接硬件请用workflow_mode:=offline，不影响历史PLY预览。'),
             wraplength=930, style='Muted.TLabel').pack(anchor='w', pady=12)
 
-        passes = ttk.LabelFrame(goose_page, text='焊接路径 · 同一槽', padding=10)
+        passes = ttk.LabelFrame(goose_page, text='焊接路径 · 单槽 / 双槽流水线', padding=10)
         passes.pack(fill='x', pady=(0, 8))
         self.pass_widgets = {}
         self.pass_hint = tk.StringVar()
@@ -806,13 +806,14 @@ class SetupWindow:
             ttk.Label(passes, text=label).grid(row=row, column=2*column, sticky='w', pady=4)
             if name in GOOSENECK_CHOICES:
                 control = ttk.Combobox(passes, textvariable=self.vars[name],
-                                       values=GOOSENECK_CHOICES[name], width=12, state='readonly')
+                                       values=GOOSENECK_CHOICES[name], width=15, state='readonly')
             else:
                 control = ttk.Entry(passes, textvariable=self.vars[name], width=13)
             control.grid(row=row, column=2*column+1, padx=(6, 18), sticky='w')
             self.pass_widgets[name] = control
-        ttk.Label(passes, text='single 单次 8 点    split 两段合并 11 点    pass_a 仅 A 段 5 点    pass_b 仅 B 段 6 点'
-                  '    |    forward 正向    reverse 反向').grid(row=2, column=0, columnspan=6, sticky='w', pady=4)
+        ttk.Label(passes, text='single 单槽 8 点    split 同槽两段 11 点    pass_a 仅 A 段 5 点    pass_b 仅 B 段 6 点\n'
+                  'dual_groove 双槽各取一段 11 点    |    forward 正向    reverse 反向').grid(
+                      row=2, column=0, columnspan=6, sticky='w', pady=4)
         ttk.Label(passes, textvariable=self.pass_hint, style='Safety.TLabel',
                   wraplength=890).grid(row=3, column=0, columnspan=6, sticky='w')
         goose_common = ttk.LabelFrame(goose_page, text='槽位与工具姿态', padding=10)
@@ -820,7 +821,7 @@ class SetupWindow:
         for row, (key, label) in enumerate((
                 ('gooseneck.vertical_length_mm', '两端竖缝长度上限 / mm'),
                 ('gooseneck.clearance_mm', '焊点 1、6 侧退距 / mm'),
-                ('gooseneck.groove_index', '槽号（按相机横向从小到大，起始1）'),
+                ('gooseneck.groove_index', '槽号（横向从小到大，双槽填 A 段槽号 1 或 2，B 取另一槽）'),
                 ('gooseneck.orientation_mode', '姿态：fixed_workpiece_x固定交线X / 另两项为旧模式'),
                 ('gooseneck.body_tilt_deg', '整体抬枪修正 / °（-30~30，+远离底板）'),
                 ('gooseneck.side_lean_deg', '额外左右侧板外倾 / °（0~20，0为无额外修正）'),
@@ -844,7 +845,7 @@ class SetupWindow:
                 control = ttk.Entry(goose_offsets, textvariable=self.vars[name], width=9)
                 control.grid(row=row, column=column, padx=5)
                 self.pass_widgets[name] = control
-        ttk.Label(goose_page, text='分段焊点 3 各自相对同一实测点补偿。3 侧过渡点继承本段焊点的位姿，'
+        ttk.Label(goose_page, text='焊点 3 按段独立补偿，双槽时各用本槽实测点。3 侧过渡点继承本段焊点的位姿，'
                   '沿枪体方向退让，再叠加本行平移和转角。反向只改变顺序。', wraplength=930).pack(anchor='w')
         ttk.Label(goose_page, text='ROI 共用“点云与 ROI”页。鹅颈槽独立补偿不使用波纹板 offset.*。'
                   '安全点位置先继承邻接焊点补偿再叠加自身补偿。'
@@ -1199,13 +1200,25 @@ class SetupWindow:
             self.pass_hint.set('过渡 → 1 → 2 → 3 → 4 → 5 → 6 → 过渡')
             return
         paths = []
+        dual = mode == 'dual_groove'
+        if dual:
+            try:
+                slot = float(self.vars['gooseneck.groove_index'].get())
+            except ValueError:
+                slot = None
+            if slot not in (1, 2):
+                self.pass_hint.set('请在下方填写 A 段槽号 1 或 2。')
+                return
         for name, numbers in [('a', '123'), ('b', '3456')]:
-            if mode not in ('split', 'pass_' + name):
+            if mode not in ('split', 'dual_groove', 'pass_' + name):
                 continue
             if self.vars[f'gooseneck.pass_{name}_direction'].get() == 'reverse':
                 numbers = numbers[::-1]
-            paths.append(name.upper() + ' 段  过渡 → ' + ' → '.join(numbers) + ' → 过渡')
-        if mode == 'split':
+            prefix = f"槽 {int(slot if name == 'a' else 3-slot)} · " if dual else ''
+            paths.append(prefix + name.upper() + ' 段  过渡 → ' + ' → '.join(numbers) + ' → 过渡')
+        if dual:
+            paths.append('P5 → P6 跨槽，须核对整段净空及 ABB 分段起熄弧。')
+        elif mode == 'split':
             paths.append('P5、P6 为转场点。ABB 只接收位姿，需由控制器分段起熄弧。')
         self.pass_hint.set('    |    '.join(paths))
 
@@ -1698,7 +1711,7 @@ class SetupWindow:
             warning_text = ('算法提示：' + '\n'.join(self.preview_warnings) + '\n\n'
                             if preview_current and self.preview_warnings else '')
             if (self.vars.get('pipeline.algorithm') and self.vars['pipeline.algorithm'].get() == 'gooseneck'
-                    and self.vars['gooseneck.pass_mode'].get() == 'split'):
+                    and self.vars['gooseneck.pass_mode'].get() in ('split', 'dual_groove')):
                 warning_text += self.pass_hint.get() + '\n\n'
             weld_target = self.config_path
             if dual_runtime:

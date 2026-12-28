@@ -59,6 +59,7 @@ double quantile(std::vector<double>& values,double fraction){
 struct Section{
  double left,right;
  std::vector<double> leftEdge,rightEdge;
+ std::array<bool,2> lowReturn{};
 };
 std::ofstream openColoredPly(const std::string& path,size_t count){
  std::ofstream out(path,std::ios::binary);
@@ -79,7 +80,8 @@ struct Extracted {
  V along{},up{},origin{},frontBaseIntersection{};
  size_t seamCount=0;
 };
-Extracted extract(const std::string& path,double verticalLength,const gooseneck::Options* trajectory){
+Extracted extract(const std::string& path,double verticalLength,const gooseneck::Options* trajectory,
+                  size_t dualA=0){
  const auto rows=read(path);
  std::vector<V> sample;
  for(size_t i=0;i<rows.size();i+=19){
@@ -96,6 +98,11 @@ Extracted extract(const std::string& path,double verticalLength,const gooseneck:
   sample.erase(std::remove_if(sample.begin(),sample.end(),[&](V v){
    return std::abs(plane.n.dot(v)-plane.d)<1.3;
   }),sample.end());
+ }
+ // A cropped front face may have fewer inliers than the base.
+ if(dualA && std::abs(planes[0].n.dot(planes[1].n))<0.97){
+  if(std::abs(planes[0].n.dot(planes[2].n))>=0.97)std::swap(planes[1],planes[2]);
+  else if(std::abs(planes[1].n.dot(planes[2].n))>=0.97)std::swap(planes[0],planes[2]);
  }
  if(planes[0].count<100 || planes[1].count<100 || planes[2].count<100 ||
     std::abs(planes[0].n.dot(planes[1].n))<0.97 ||
@@ -144,14 +151,34 @@ Extracted extract(const std::string& path,double verticalLength,const gooseneck:
   while(x<width && (face[x]>=support || (x+1<width&&face[x+1]>=support)))++x;
   if(x-begin<12)continue;
   Section section{start+2*begin,start+2*x,{},{}};
+  // A high face truncated by occlusion can move the target along the front.
+  // Recheck the low return behind the front, requiring a cluster, not an extremum.
+  if(dualA){
+   for(int side=0;side<2;++side){
+    auto& edge=side?section.right:section.left;
+    std::vector<double> lower;
+    for(const V& q:local){
+     const double outside=(q.x-edge)*(side?1:-1);
+     if(q.z>4&&q.z<20&&q.y>depth-7&&q.y<depth-2.5&&outside>4&&outside<18)
+      lower.push_back(q.x);
+    }
+    if(lower.size()<12)continue;
+    const double center=quantile(lower,0.5);
+    if(std::count_if(lower.begin(),lower.end(),[&](double v){return std::abs(v-center)<2;})<12)
+     continue;
+    std::cout<<"双槽低位侧缘修正 U "<<sections.size()+1<<(side?" 右 ":" 左 ")<<edge<<" -> "<<center<<" mm\n";
+    edge=center;
+    section.lowReturn[side]=true;
+   }
+  }
   // 按 2 mm 深度分层，从粗边界附近估计细边界。层内支持不足时沿用上一层。
   for(int k=0;k<layers;++k){
    const double y=std::min(depth-3.0,2.0*k);
    std::vector<double> left,right;
    for(V q:local){
-    if(q.z<24||std::abs(q.y-y)>1.7)continue;
-    if(std::abs(q.x-section.left)<11)left.push_back(q.x);
-    if(std::abs(q.x-section.right)<11)right.push_back(q.x);
+    if(std::abs(q.y-y)>1.7)continue;
+    if(q.z>=(section.lowReturn[0]?4:24)&&std::abs(q.x-section.left)<11)left.push_back(q.x);
+    if(q.z>=(section.lowReturn[1]?4:24)&&std::abs(q.x-section.right)<11)right.push_back(q.x);
    }
    const double previousLeft=k?section.leftEdge.back():section.left;
    const double previousRight=k?section.rightEdge.back():section.right;
@@ -160,6 +187,8 @@ Extracted extract(const std::string& path,double verticalLength,const gooseneck:
   }
   sections.push_back(std::move(section));
  }
+ if(dualA && sections.size()!=2)
+  throw std::runtime_error("双槽模式要求视野内恰好两个可区分的槽面，实际检测到 "+std::to_string(sections.size())+" 个");
  if(sections.empty())throw std::runtime_error("No sustained U face detected");
 
  // 从前脸之外的外露底板估算 base[x]。邻列中值吸收局部高度变化，NaN 保留缺测。
@@ -325,9 +354,30 @@ Extracted extract(const std::string& path,double verticalLength,const gooseneck:
   std::vector<gooseneck::Trajectory> paths;
   for(size_t i=0;i<sections.size();++i){
    const auto& section=sections[i];
+   const auto portion=!dualA?gooseneck::Portion::Full:
+      i+1==dualA?gooseneck::Portion::A:gooseneck::Portion::B;
    try{
+    // A clipped front face alone is not evidence of a real corner. Look for
+    // the side return or exposed back wall beyond each required front edge.
+    auto visibleEdge=[&](int side){
+     if(section.lowReturn[side])return true;
+     const double edge=side?section.right:section.left;
+     int returns=0,back=0;
+     for(const V& q:local){
+      if(!std::isfinite(q.norm())||q.z<8)continue;
+      const double outside=(q.x-edge)*(side?1:-1);
+      if(std::abs(outside)<11&&q.y>4&&q.y<depth-5)++returns;
+      if(outside>3&&outside<24&&std::abs(q.y)<1.8)++back;
+     }
+     return returns>=12 || back>=12;
+    };
+    const bool rightVisible=!dualA||visibleEdge(1);
+    if(dualA&&!visibleEdge(0))throw std::runtime_error("焊点 3 左前缘缺少侧面或外露背板支撑，请检查视野");
+    if(portion==gooseneck::Portion::B&&!rightVisible)
+     throw std::runtime_error("焊点 4 右前缘缺少侧面或外露背板支撑，请检查视野");
     gooseneck::SidePlanes sides;
     for(int side=0;side<2;++side){
+     if(side==1&&portion==gooseneck::Portion::A)continue;
      const V reference=axis*(side==0?-1:1);
      sides.outward[side]=reference;
      if(!sideSupport.empty()&&sideSupport[i][side].size()>=60){
@@ -353,9 +403,12 @@ Extracted extract(const std::string& path,double verticalLength,const gooseneck:
     }
     paths.push_back(gooseneck::makeTrajectory(seamSamples[i],section.leftEdge,section.rightEdge,
      bend,depth,verticalLength,axis,wall.n*(-1),front.n*(front.n.dot(wall.n)>0?-1:1),
-     floor.n*(heightSum<0?-1:1),*trajectory,sides));
+     floor.n*(heightSum<0?-1:1),*trajectory,sides,portion,rightVisible));
+    if(portion==gooseneck::Portion::A && !trajectory->fixedWorkpieceX && paths.back().intersectionReference)
+     std::cout<<"WARNING: A 段槽 "<<i+1<<" 未观测到焊点 4，横轴参考采用底板与前脸拟合交线。\n";
    }catch(const std::exception& error){
-    throw std::runtime_error("U "+std::to_string(i+1)+": "+error.what());
+    const std::string segment=!dualA?"":i+1==dualA?" A (1/2/3)":" B (3/4/5/6)";
+    throw std::runtime_error("U "+std::to_string(i+1)+segment+": "+error.what());
    }
   }
 #ifndef GOOSENECK_NO_MAIN

@@ -17,7 +17,7 @@
 | 查节点、话题、QoS 和数据单位 | [ROS 2 节点与接口](ROS2全部节点与接口说明.md) |
 | 调焊缝 ROI、角点、姿态与偏移 | [焊缝节点说明](src/weld_seam_perception/README.md) · [当前 YAML](src/weld_seam_perception/config/weld_seam.yaml) |
 | 查算法 C++、SDK 构建或独立 PLY 测试 | [工作区内算法源码](x86_weld_seam_test/README.md) |
-| 切换鹅颈槽、调八点姿态与偏移、验证移植效果 | [鹅颈槽独立 SDK](gooseneck_weld/README.md) · [鹅颈槽 YAML](src/weld_seam_perception/config/gooseneck.yaml) |
+| 鹅颈槽单槽、分段与双槽流水线，调节姿态和偏移 | [鹅颈槽独立 SDK](gooseneck_weld/README.md) · [鹅颈槽 YAML](src/weld_seam_perception/config/gooseneck.yaml) |
 | 查相机参数和实时 ROI 查看器 | [相机 ROS 包](src/chishine_camera_ros2/README.md) · [实时查看器](x86_chishine_live_viewer/README.md) |
 | 查 ABB/手眼实现与第三方历史接口 | [cimc 包](src/cimc/README.md) · [第三方协议](第三方焊接通信协议.md) |
 
@@ -102,7 +102,7 @@ source /home/mini/x86_ros2_ws/install/setup.bash
 
 当前焊缝 YAML 使用 `path.mode=rounded_features`，且已启用特定拍照位置的 X/Y ROI 和分类偏移；**不能把它当作所有工件、所有拍照位的通用参数**。`feature_points` 是旧单角点模式，`adaptive_contour` 是备用模式。SDK 2.4.14 新增 `spot_weld`：仅左右斜边中点＋首末安全点，操作界面可选，原模式不自动切换。四种模式输出格式相同，但点焊必须由ABB逐点起/熄弧，不能按连续带弧轨迹执行；操作、补偿和离线命令见[波纹板点焊说明](x86_weld_seam_test/README.md#2414--斜边中点点焊)。
 
-鹅颈槽为独立算法后端，`algorithm_overrides` 中的 `pipeline.algorithm=gooseneck` 启用；省略或设为 `corrugated` 时保持波纹板算法。操作窗口增加算法选择与“鹅颈槽参数与逐点补偿”页。也可在原 launch 末尾加 `weld_params_file:=/home/mini/x86_ros2_ws/src/weld_seam_perception/config/gooseneck.yaml`，使用独立配置而保留波纹板现场参数。每次选一个槽，默认单次 8 点，可选双段 11 点或单独 A 段 5 点、B 段 6 点。双段沿用原 ABB 位姿协议，P5、P6 是转场点，控制器需单独处理起熄弧。详见[分段参数和点序](gooseneck_weld/README.md#单槽分两段焊接)。工具X反向与姿态含义见鹅颈槽README，尚未进行真实硬件验证。
+鹅颈槽为独立算法后端，`algorithm_overrides` 中的 `pipeline.algorithm=gooseneck` 启用；省略或设为 `corrugated` 时保持波纹板算法。操作窗口增加算法选择与“鹅颈槽参数与逐点补偿”页。也可在原 launch 末尾加 `weld_params_file:=/home/mini/x86_ros2_ws/src/weld_seam_perception/config/gooseneck.yaml`，使用独立配置而保留波纹板现场参数。默认单槽 8 点，可选同槽双段 11 点或单独 A 段 5 点、B 段 6 点。**双槽流水线**选 `dual_groove`，同一帧取指定槽的 123 和另一槽的 3456，各段可独立反向，共 11 点。双段沿用原 ABB 位姿协议，P5、P6 是转场点，控制器需单独处理起熄弧。详见[分段参数和点序](gooseneck_weld/README.md#单槽分两段焊接)。工具X反向与姿态含义见鹅颈槽README，尚未进行真实硬件验证。
 
 ## 构建与算法版本
 

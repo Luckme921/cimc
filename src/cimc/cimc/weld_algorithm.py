@@ -12,7 +12,7 @@ GOOSENECK_ROLES = (
     ('pass_b_weld_3', 'B 段焊点 3'), ('pass_b_safe_3', 'B 段 3 侧过渡'),
 )
 GOOSENECK_CHOICES = {
-    'gooseneck.pass_mode': ('single', 'split', 'pass_a', 'pass_b'),
+    'gooseneck.pass_mode': ('single', 'split', 'pass_a', 'pass_b', 'dual_groove'),
     'gooseneck.pass_a_direction': ('forward', 'reverse'),
     'gooseneck.pass_b_direction': ('forward', 'reverse'),
     'gooseneck.orientation_mode': ('fixed_workpiece_x', 'joint_bisector', 'shared'),
@@ -37,9 +37,9 @@ GOOSENECK_DEFAULTS = {
 
 def role_enabled(role, mode):
     if role.startswith('pass_a_'):
-        return mode in ('split', 'pass_a')
+        return mode in ('split', 'dual_groove', 'pass_a')
     if role.startswith('pass_b_'):
-        return mode in ('split', 'pass_b')
+        return mode in ('split', 'dual_groove', 'pass_b')
     if role == 'corner_2':
         return mode == 'single'
     if role in ('safe_start', 'weld_start', 'corner_1'):
@@ -64,6 +64,8 @@ def validate_gooseneck(values):
         elif key.endswith('clearance_mm'):
             valid = 0 < number <= 1000
         elif key.endswith('groove_index'):
+            if values.get('gooseneck.pass_mode') == 'dual_groove' and number not in (1, 2):
+                raise ValueError('双槽模式的 A 段槽号只能是 1 或 2，B 段自动取另一槽')
             valid = number.is_integer() and 1 <= number <= 100
         elif key.endswith('body_tilt_deg'):
             valid = -30 <= number <= 30

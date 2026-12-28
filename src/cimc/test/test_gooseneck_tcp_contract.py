@@ -147,6 +147,84 @@ class GooseneckTcpContractTest(unittest.TestCase):
                     np.testing.assert_allclose(list(map(pose, rows)), list(map(pose, expected)))
                     self.assert_wire_contract(rows)
 
+    def test_dual_groove_assignment_directions_and_partial_views(self):
+        data = Path('/home/mini/scut_weld_data/pointclouds')
+        source = data / 'live_20261104_160017_391.ply'
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+
+            def extract(cloud, slot, mode='dual_groove', a='forward', b='forward', fail=False):
+                params = {**self.settings, 'gooseneck.pass_mode': mode,
+                          'gooseneck.groove_index': str(slot), 'gooseneck.pass_a_direction': a,
+                          'gooseneck.pass_b_direction': b, 'gooseneck.pass_a_weld_3.dx': '1',
+                          'gooseneck.pass_b_weld_3.dx': '-2'}
+                prefix = 'reject' if fail else 'preview'
+                cmd = preview_command(ROOT, cloud, folder, prefix, params)
+                result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+                path = folder / f'{prefix}_features.csv'
+                if fail:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertFalse(path.exists())
+                    return
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with path.open(newline='') as stream:
+                    return list(csv.DictReader(stream))
+
+            def welds(rows):
+                return np.array([[float(r[k]) for k in 'xyz'] for r in rows if r['weld_enabled'] == '1'])
+
+            references = {}
+            for slot in (1, 2):
+                first = extract(source, slot, 'pass_a')
+                second = extract(source, 3-slot, 'pass_b')
+                references[slot] = welds(first + second)
+                for a in ('forward', 'reverse'):
+                    for b in ('forward', 'reverse'):
+                        rows = extract(source, slot, a=a, b=b)
+                        expected = (first if a == 'forward' else first[::-1]) + (
+                            second if b == 'forward' else second[::-1])
+                        for key in ('groove', 'pass_id', 'weld_number', 'position_offset_group'):
+                            self.assertEqual([r[key] for r in rows], [r[key] for r in expected])
+                        self.assertEqual([r['groove_order'] for r in rows], list('01234012345'))
+                        for r, ref in zip(rows, expected):
+                            for k in ('x', 'y', 'z', 'qw', 'qx', 'qy', 'qz'):
+                                self.assertAlmostEqual(float(r[k]), float(ref[k]), places=8)
+                        self.assert_wire_contract(rows)
+
+            # The old full-path extraction requires both uprights. Occlude only
+            # the unused uprights, then truncate A behind its visible corner.
+            header, body = source.read_bytes().split(b'end_header\n', 1)
+            points = np.frombuffer(body, dtype='<f4').reshape(-1, 6)
+            x, y = points[:, :2].T
+
+            def crop(mask):
+                subset = points[mask]
+                ply = folder / 'crop.ply'
+                ply.write_bytes(header.replace(str(len(points)).encode(), str(len(subset)).encode())
+                                + b'end_header\n' + subset.tobytes())
+                return ply
+
+            for slot, mask in (
+                    (1, ~(((abs(x+72) < 15) | (abs(x-25) < 14)) & (y < 110))),
+                    (1, ~(((x > -110) & (x < -35)) | ((abs(x-25) < 14) & (y < 110)))),
+                    (2, (x > -170) & (x < 95))):
+                cloud = crop(mask)
+                extract(cloud, slot, 'single', fail=True)
+                rows = extract(cloud, slot)
+                self.assert_wire_contract(rows)
+                # Fixture repeatability only, not a robot accuracy tolerance.
+                delta = np.linalg.norm(welds(rows)-references[slot], axis=1)
+                self.assertLess(delta.max(), 2.0, delta)
+
+            extract(data / 'live_20261104_160336_814.ply', 1, fail=True)
+            extract(crop((x > -130) & (x < 95)), 2, fail=True)  # missing B3
+            extract(crop(x > -150), 1, fail=True)  # missing A1/2/3
+            # Preserve the front face but remove the actual B3 seam cluster.
+            b3 = references[1][3] + [2, 0, 0]  # undo test offset
+            extract(crop(np.linalg.norm(points[:, :3]-b3, axis=1) > 15), 1, fail=True)
+            with self.assertRaisesRegex(ValueError, 'A 段槽号'):
+                extract(source, 3)
+
     def test_current_goose_and_wave_configs_use_identical_frame_contract(self):
         config = yaml.safe_load((ROOT / 'src/weld_seam_perception/config/weld_seam.yaml').read_text())[
             'weld_seam_node']['ros__parameters']

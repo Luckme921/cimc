@@ -92,15 +92,27 @@ inline Quaternion quaternion(V x,V y,V z){
 }
 
 // 在对应焊缝样本组中寻找实测点。比较加权横向距离、深度差与修正高度差。
-inline V nearest(const std::vector<Sample>& points,double x,double y,double height){
+inline const Sample* supported(const std::vector<Sample>& points,double x,double y,double height,
+                               bool dual=false){
  const Sample* best=nullptr;
  double bestError=std::numeric_limits<double>::infinity();
+ size_t nearby=0;
  for(const auto& p:points){
   const V delta{(p.local.x-x)*0.9,p.local.y-y,p.height-height};
   const double error=delta.norm();
+  if(error<=4)++nearby;
   if(error<bestError){best=&p;bestError=error;}
  }
- if(!best||bestError>9)throw std::runtime_error("Insufficient seam support near requested waypoint");
+ // Dual views can be cropped through an edge. Require a local cluster within
+ // one 4 mm height bin instead of snapping to a distant or isolated sample.
+ if(dual && nearby<3)return nullptr;
+ return bestError<=9?best:nullptr;
+}
+
+inline V nearest(const std::vector<Sample>& points,double x,double y,double height,int dualPoint=0){
+ const auto* best=supported(points,x,y,height,dualPoint!=0);
+ if(!best&&dualPoint)throw std::runtime_error("焊点 "+std::to_string(dualPoint)+" 附近缺少实测焊缝支撑");
+ if(!best)throw std::runtime_error("Insufficient seam support near requested waypoint");
  return best->world;
 }
 
@@ -116,6 +128,7 @@ inline std::array<V,3> applyAngles(std::array<V,3> frame,V angles){
 }
 
 struct Trajectory {
+ bool intersectionReference=false;
  std::array<V,3> thirdWeldFrame{};
  std::array<V,8> position{},nominal{},body{},toolX{},toolY{},toolZ{};
  std::array<V,8> sideNormal{};
@@ -130,11 +143,16 @@ struct SidePlanes {
  std::array<bool,2> measured{};
 };
 
+enum class Portion { Full, A, B };
+
 inline Trajectory makeTrajectory(const Samples& samples,
  const std::vector<double>& left,const std::vector<double>& right,
  const std::vector<double>& bend,double depth,double height,
- V along,V wall,V front,V base,const Options& options,const SidePlanes& sides={}){
- if(samples[0].empty()||samples[1].empty()||samples[2].empty())
+ V along,V wall,V front,V base,const Options& options,const SidePlanes& sides={},
+ Portion portion=Portion::Full,bool rightEdgeVisible=true){
+ const bool entry=portion!=Portion::B,exit=portion!=Portion::A;
+ const bool dual=portion!=Portion::Full;
+ if((entry&&samples[0].empty())||(exit&&samples[1].empty())||samples[2].empty())
   throw std::runtime_error("Missing vertical or bottom seam samples");
  const auto top=[](const std::vector<Sample>& points){
   return std::max_element(points.begin(),points.end(),[](const Sample& a,const Sample& b){
@@ -144,16 +162,23 @@ inline Trajectory makeTrajectory(const Samples& samples,
  Trajectory path;
  auto& p=path.nominal;
  // 索引 1 和 6 是两端竖缝，2 到 5 是底部四个转角，0 和 7 留给退让点。
- p[1]=nearest(samples[0],top(samples[0]),0,height);
- p[6]=nearest(samples[1],top(samples[1]),0,height);
+ if(entry)p[1]=nearest(samples[0],top(samples[0]),0,height,dual?1:0);
+ if(exit)p[6]=nearest(samples[1],top(samples[1]),0,height,dual?6:0);
  if(left.size()<3 || right.size()!=left.size() || bend.size()!=left.size())
   throw std::runtime_error("Insufficient depth layers");
- const int frontLayer=std::clamp(int((depth-3)/2),2,int(left.size())-1);
- p[2]=nearest(samples[2],left[2],4,bend[2]);
- p[3]=nearest(samples[2],left[frontLayer]+2,depth-2,bend[frontLayer]);
- p[4]=nearest(samples[2],right[frontLayer]-2,depth-2,bend[frontLayer]);
- p[5]=nearest(samples[2],right[2],4,bend[2]);
- for(int i=2;i<=6;++i)
+ // The last layer is evaluated exactly at depth - 3 mm. Avoid 2 mm jumps
+ // when the measured depth changes across a bin boundary between views.
+ const int lastLayer=int(left.size())-1;
+ const int frontLayer=dual?lastLayer:std::clamp(int((depth-3)/2),2,lastLayer);
+ const double frontHeight=bend[dual?std::clamp(int((depth-2)/2),2,lastLayer):frontLayer];
+ if(entry)p[2]=nearest(samples[2],left[2],4,bend[2],dual?2:0);
+ p[3]=nearest(samples[2],left[frontLayer]+2,depth-2,frontHeight,dual?3:0);
+ // A 段只需焊点 1~3。可见的 4 只用作旧姿态的横轴参考，缺失时用实测两面交线。
+ const auto* fourth=rightEdgeVisible?supported(samples[2],right[frontLayer]-2,depth-2,frontHeight,dual):nullptr;
+ if(exit&&!fourth)throw std::runtime_error("焊点 4 附近缺少焊缝支撑");
+ if(fourth)p[4]=fourth->world;
+ if(exit)p[5]=nearest(samples[2],right[2],4,bend[2],dual?5:0);
+ for(int i=entry?2:4;i<=(exit?6:3);++i)
   if((p[i]-p[i-1]).norm()<1)throw std::runtime_error("Coincident weld waypoints");
 
  // bodySign 将工具 +Z 转为物理枪体方向；默认 +Z 从枪体指向 TCP。
@@ -161,10 +186,13 @@ inline Trajectory makeTrajectory(const Samples& samples,
  // New fixed-X mode uses the fitted green base/yellow front intersection,
  // never the noisy chord between two measured corner points. Legacy modes
  // deliberately retain their old chord for reproducible comparisons.
- V transverse=unit(p[4]-p[3]);
- if(options.fixedWorkpieceX){
+ path.intersectionReference=options.fixedWorkpieceX||!fourth;
+ V transverse{};
+ if(path.intersectionReference){
   transverse=unit(front.cross(base));
   if(transverse.dot(along)<0)transverse=transverse*(-1);
+ }else transverse=unit(p[4]-p[3]);
+ if(options.fixedWorkpieceX){
   if(options.sideLeanDegrees!=0)
    throw std::invalid_argument("固定交线X模式要求side_lean_deg=0；沿X左右倾斜与固定工具X不能同时满足");
   for(const auto& offset:options.offsets)
@@ -190,9 +218,10 @@ inline Trajectory makeTrajectory(const Samples& samples,
   const V x=unit(travel-z*z.dot(travel));
   return applyAngles({x,unit(z.cross(x)),z},angles)[2]*bodySign;
  };
- const V entryRetreat=retreatDirection(wall-along,p[2]-p[1],options.offsets[1].angles);
- const V exitRetreat=retreatDirection(wall+along,p[6]-p[5],options.offsets[6].angles);
- for(int i=0;i<8;++i){
+ const V entryRetreat=entry?retreatDirection(wall-along,p[2]-p[1],options.offsets[1].angles):V{};
+ const V exitRetreat=exit?retreatDirection(wall+along,p[6]-p[5],options.offsets[6].angles):V{};
+ const int first=entry?0:3,last=exit?7:3;
+ for(int i=first;i<=last;++i){
   auto frame=sharedFrame;
   const int side=i<=3?0:1;
   const V outward=sides.outward[side].norm()>0.5?unit(sides.outward[side]):unit(along)*(side==0?-1:1);
@@ -227,18 +256,22 @@ inline Trajectory makeTrajectory(const Samples& samples,
   path.toolZ[i]=z;
   path.body[i]=z*bodySign;
   path.orientation[i]=quaternion(x,y,z);
-  if(i){
+  if(i>first){
    double dot=0;
    for(int j=0;j<4;++j)dot+=path.orientation[i-1][j]*path.orientation[i][j];
    if(dot<0)for(double& v:path.orientation[i])v=-v;
   }
  }
- for(int i=1;i<=6;++i)path.position[i]=p[i]+options.offsets[i].position;
+ for(int i=std::max(first,1);i<=std::min(last,6);++i)path.position[i]=p[i]+options.offsets[i].position;
  // 先按竖缝开放侧计算退让点。实际输出继承相邻焊点位置补偿，再叠加本点偏移。
- p[0]=p[1]+entryRetreat*options.clearance;
- p[7]=p[6]+exitRetreat*options.clearance;
- path.position[0]=path.position[1]+entryRetreat*options.clearance+options.offsets[0].position;
- path.position[7]=path.position[6]+exitRetreat*options.clearance+options.offsets[7].position;
+ if(entry){
+  p[0]=p[1]+entryRetreat*options.clearance;
+  path.position[0]=path.position[1]+entryRetreat*options.clearance+options.offsets[0].position;
+ }
+ if(exit){
+  p[7]=p[6]+exitRetreat*options.clearance;
+  path.position[7]=path.position[6]+exitRetreat*options.clearance+options.offsets[7].position;
+ }
  return path;
 }
 

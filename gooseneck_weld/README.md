@@ -1,4 +1,4 @@
-# 鹅颈槽焊缝 SDK 1.3.0
+# 鹅颈槽焊缝 SDK 1.4.0
 
 Ubuntu 22.04 / ROS 2 Humble 的独立 C++ SDK，与波纹板 SDK 分开安装。来自用户在 Windows 验证的移植包，提取核心保留原来的几何逻辑。原始压缩包存于 [upstream](upstream/gooseneck_weld_portable.zip)，SHA256：`a0c5b9b7b4df92ece23932858db069263927120d4a213e04cc90c508be37b601`。桌面原文件未修改。
 
@@ -25,13 +25,29 @@ Ubuntu 22.04 / ROS 2 Humble 的独立 C++ SDK，与波纹板 SDK 分开安装。
 | single | 8 | T1 → 1 → 2 → 3 → 4 → 5 → 6 → T6 |
 | pass_a | 5 | T1 → 1 → 2 → 3A → T3A |
 | pass_b | 6 | T3B → 3B → 4 → 5 → 6 → T6 |
-| split | 11 | 先输出 A 段，再输出 B 段，分别保留首尾过渡点 |
+| split | 11 | 同一槽，先输出 A 段，再输出 B 段，分别保留首尾过渡点 |
+| dual_groove | 11 | 两个槽，指定槽输出 A 段，另一槽输出 B 段，各自保留首尾过渡点 |
 
 - `gooseneck.pass_a_direction` 和 `gooseneck.pass_b_direction` 各选 `forward` 或 `reverse`。反向将整段倒序，过渡点跟随对应端点，工具坐标系仍按原几何定义。
-- 单次的焊点 3 对应 `corner_2`。分段使用 `pass_a_weld_3`、`pass_b_weld_3`，分别相对同一个实测点和基准姿态补偿。旧配置缺少分段字段时，从对应的 `corner_2` 字段取初值，显式填写 0 可取消该项补偿。
+- 单次的焊点 3 对应 `corner_2`。分段使用 `pass_a_weld_3`、`pass_b_weld_3`，分别相对本段所属槽的实测点和基准姿态补偿。旧配置缺少分段字段时，从对应的 `corner_2` 字段取初值，显式填写 0 可取消该项补偿。
 - `pass_a_safe_3`、`pass_b_safe_3` 各自继承本段焊点 3 的补偿后位姿。沿 TCP 到枪体方向退让 `pass_a_clearance_mm` 或 `pass_b_clearance_mm`，再加相机 XYZ 平移和局部转角。默认 30 和 35 mm 供预览，实际间隙须按夹具核对。原 `clearance_mm` 控制 1、6 两侧。
 - CSV 增加 `pass_id`、`pass_order`（段内从 0 开始）、`weld_number`（过渡为 0）。PLY 浅蓝线包含两段间转场，粉色为段内焊缝。重合点可按参数组单独高亮。
-- **ABB 接口**。split 只发送一条 11 点位姿列表。A 段焊点在 P2～P4，B 段在 P7～P10。P1、P5、P6、P11 为过渡点。原文本没有起熄弧标记。若控制器只支持每条轨迹一次起熄弧，分别选择 pass_a 与 pass_b，分两次请求。该模式选择在节点启动时读取。
+- **ABB 接口**。split 和 dual_groove 均发送一条 11 点位姿列表。A 段焊点在 P2～P4，B 段在 P7～P10。P1、P5、P6、P11 为过渡点。原文本没有起熄弧标记。若控制器只支持每条轨迹一次起熄弧，分别选择 pass_a 与 pass_b，分两次请求。该模式选择在节点启动时读取。
+
+## 双槽流水线
+
+同一张点云用一个 ROI，选择 `gooseneck.pass_mode=dual_groove`。沿朝相机 +X 的拟合横轴从小到大编号，工具 X 反向不会交换槽号。先用离线预览核对表格里的槽号和焊点号。
+
+| `gooseneck.groove_index` | A 段 P1～P5 | B 段 P6～P11 |
+| --- | --- | --- |
+| 1 | 槽 1 的 1、2、3 | 槽 2 的 3、4、5、6 |
+| 2 | 槽 2 的 1、2、3 | 槽 1 的 3、4、5、6 |
+
+- 方向选择只反转各自一段。两个焊点 3 分属不同的槽，位置、姿态及退让补偿分别沿用 A、B 的配置。CSV 的 `order` 为全局序号，`groove` 为实际槽号，`groove_order` 为各槽内从 0 开始的序号。
+- 两个槽无需都拍全。保留公共底板、背板、前脸，以及每个槽所需焊点和邻近侧缘。当前以高于底板 25 mm 的前脸分槽，每槽至少约 24 mm 连续横向支撑。高处局部遮挡时复查低处侧缘。仅双槽模式按距前脸 3 mm 的深度取侧边参考，降低分箱跳变，位置可能与单槽略有差别。
+- A 可缺 4～6，B 可缺 1～2。两槽都必须保留焊点 3。A 缺 4 时，shared 和 joint_bisector 改用底板与前脸交线作横向参考并提示，fixed_workpiece_x 一直使用该交线。两个槽无法区分、槽数不等于 2 或所需角点缺乏支撑时，不发布残缺路径。
+- **每拍重新编号**。例如上一拍槽 1 做 A，下一拍同一工件槽移到槽 2 后做 B。产线需保证移位方向、步距和触发一一对应，首尾件另行处理。系统不跨帧追踪实体槽，也不自动判断重复焊或漏焊。
+- **P5 到 P6 是跨槽转场**。浅蓝线仅显示点间连接，SDK 不做碰撞检测。确认控制器按两段起熄弧、转场全程停弧，并复核两个退让点之间的枪体、夹具与工件净空。只有整条轨迹单次起熄弧的控制器不能直接用此模式自动焊接。
 
 ## 与波纹板的区别
 
@@ -115,7 +131,7 @@ CSV追加`reference_intersection_x/y/z`和`tool_x_intersection_error_deg`，后�
 
 - `gooseneck.vertical_length_mm=40`：两端竖缝从局部底面起的高度上限。实际末端吸附实测点，可能略小于设定值；不是整条轨迹总长。
 - `gooseneck.clearance_mm=30`：首末安全点退距mm，默认30。
-- `gooseneck.groove_index=1`：按参考横轴位置从小到大选择一个槽，按 pass_mode 输出路径。双槽可选1或2；不把跨槽移动误当成连续焊接。
+- `gooseneck.groove_index=1`：按参考横轴位置从小到大选择一个槽，按 pass_mode 输出路径。dual_groove 下该值只指定 A 段，B 自动取另一槽。
 - `roi.*`：沿用相机XYZ/mm裁剪。独立鹅颈槽YAML默认全范围；已裁剪数据可直接处理。全幅数据应包含槽、底板和两平行参考立面。底板或立面支持不足时，原算法即不能可靠提取，不能仅删除几何检查。
 - `gooseneck.<角色>.dx/dy/dz/roll/pitch/yaw`：单次 8 个角色，另有 4 个分段专用角色，见 YAML 示例。
 
@@ -147,7 +163,7 @@ python3 scripts/offline_weld.py \
 
 同一命令加 `--set gooseneck.tool_x_positive=false`、更换前缀为 `reversed_x` 可对比反向X。固定X模式补偿示例：`--set gooseneck.corner_2.dx=1.5 --set gooseneck.corner_2.roll=5`；pitch/yaw仅在明确选择旧模式后可用。双槽用 `live_20261104_160017_391.ply`，加 `--set gooseneck.groove_index=2`。这些临时覆盖不修改正式YAML。
 
-输出 `<前缀>_features.csv`、`_result.ply`、`_feature_points.ply`、`_settings.conf`。settings记录实际ROI/补偿/方向和检测到的槽数。CSV包含槽号、角色、原始和补偿位置、四元数、工具X及物理枪体轴。result.ply保留分割颜色和红色焊缝，只叠加所选槽的轨迹；黄绿色箭头为工具+X、白线为物理枪体方向。
+输出 `<前缀>_features.csv`、`_result.ply`、`_feature_points.ply`、`_settings.conf`。settings记录实际ROI/补偿/方向和检测到的槽数。CSV包含槽号、角色、原始和补偿位置、四元数、工具X及物理枪体轴。result.ply保留分割颜色和红色焊缝，叠加本次输出的全部轨迹；黄绿色箭头为工具+X、白线为物理枪体方向。
 
 1.0.2 CSV追加`body_tilt_deg`、`side_lean_deg`和`body_angle_to_base_deg`，最后一个字段按最终逐点补偿后的物理枪体轴与底板平面计算夹角（正值朝底板上方）。`pose_source=outward_side_lean_frame`表示启用侧板外倾，`tilted_transverse_frame`表示仅整体抬枪；界面选中行可查看角度。
 

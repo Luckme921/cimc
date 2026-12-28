@@ -109,29 +109,33 @@ gooseneck::Offset readOffset(const Settings& settings,const std::string& role){
 
 // source indexes the original eight-point geometry even when a pass is reversed.
 struct Waypoint {
- size_t source;
+ size_t source,groove;
  std::string pass,role;
  gooseneck::DisplayPose pose;
  V raw,angles;
  gooseneck::Quaternion orientation;
 };
 
-std::vector<Waypoint> planPasses(const gooseneck::Trajectory& path,
+std::vector<Waypoint> planPasses(const Extracted& geometry,size_t selected,
                                  const gooseneck::Options& options,const Settings& settings){
  const auto& mode=settings.at("gooseneck.pass_mode");
- if(mode!="single" && mode!="split" && mode!="pass_a" && mode!="pass_b")
-  throw std::invalid_argument("pass_mode must be single, split, pass_a or pass_b");
+ const bool dual=mode=="dual_groove";
+ if(!dual && mode!="single" && mode!="split" && mode!="pass_a" && mode!="pass_b")
+  throw std::invalid_argument("pass_mode must be single, split, dual_groove, pass_a or pass_b");
  std::vector<Waypoint> route;
- auto original=[&](size_t i,const std::string& pass){
-  route.push_back({i,pass,roles[i],gooseneck::displayPose(path,i),path.nominal[i],
+ auto original=[&](size_t i,const std::string& pass,size_t groove){
+  const auto& path=geometry.paths.at(groove-1);
+  route.push_back({i,groove,pass,roles[i],gooseneck::displayPose(path,i),path.nominal[i],
                    options.offsets[i].angles,path.orientation[i]});
  };
  if(mode=="single"){
-  for(size_t i=0;i<roles.size();++i) original(i,"single");
+  for(size_t i=0;i<roles.size();++i) original(i,"single",selected);
   return route;
  }
  for(const std::string pass:{"pass_a","pass_b"}){
-  if(mode!="split" && mode!=pass) continue;
+  if(!dual && mode!="split" && mode!=pass) continue;
+  const size_t groove=dual && pass=="pass_b"?3-selected:selected;
+  const auto& path=geometry.paths.at(groove-1);
   const auto start=route.size();
   const auto prefix="gooseneck."+pass;
   const auto& direction=settings.at(prefix+"_direction");
@@ -152,20 +156,20 @@ std::vector<Waypoint> planPasses(const gooseneck::Trajectory& path,
   const V retreat=body*distance;
   const V move=retreat+safe.position;
   if(move.dot(body)<=0) throw std::invalid_argument(pass+" 过渡点补偿抵消了沿枪体方向的退距");
-  const auto corner=Waypoint{3,pass,pass+"_weld_3",
+  const auto corner=Waypoint{3,groove,pass,pass+"_weld_3",
    {position,body,frame[0],frame[1],frame[2],false},path.nominal[3],weld.angles,
    gooseneck::quaternion(frame[0],frame[1],frame[2])};
-  const auto transition=Waypoint{3,pass,pass+"_safe_3",
+  const auto transition=Waypoint{3,groove,pass,pass+"_safe_3",
    {position+move,safeFrame[2]*(options.positiveBodyZ?1:-1),safeFrame[0],safeFrame[1],safeFrame[2],true},
    path.nominal[3]+retreat,safe.angles,gooseneck::quaternion(safeFrame[0],safeFrame[1],safeFrame[2])};
   if(pass=="pass_a"){
-   for(size_t i=0;i<3;++i) original(i,pass);
+   for(size_t i=0;i<3;++i) original(i,pass,groove);
    route.push_back(corner);
    route.push_back(transition);
   }else{
    route.push_back(transition);
    route.push_back(corner);
-   for(size_t i=4;i<8;++i) original(i,pass);
+   for(size_t i=4;i<8;++i) original(i,pass,groove);
   }
   if(direction=="reverse") std::reverse(route.begin()+start,route.end());
  }
@@ -179,8 +183,8 @@ std::vector<Waypoint> planPasses(const gooseneck::Trajectory& path,
  return route;
 }
 
-void writeRows(const fs::path& target,const gooseneck::Trajectory& p,const Extracted& g,
- const gooseneck::Options& o,int groove,const std::vector<Waypoint>& route){
+void writeRows(const fs::path& target,const Extracted& g,
+ const gooseneck::Options& o,const std::vector<Waypoint>& route){
  std::ofstream csv(target);csv.imbue(std::locale::classic());
  csv<<"order,x,y,z,qw,qx,qy,qz,raw_x,raw_y,raw_z,workpiece_x,workpiece_y,workpiece_z,"
  "raw_workpiece_x,raw_workpiece_y,raw_workpiece_z,pose_group,pose_source,weld_enabled,"
@@ -193,9 +197,11 @@ void writeRows(const fs::path& target,const gooseneck::Trajectory& p,const Extra
  "joint_reference_normal_x,joint_reference_normal_y,joint_reference_normal_z,"
  "reference_intersection_x,reference_intersection_y,reference_intersection_z,tool_x_intersection_error_deg,pass_id,weld_number,pass_order\n"<<std::setprecision(12);
  const V x=gooseneck::unit(g.along),z=gooseneck::unit(g.up-x*g.up.dot(x)),y=z.cross(x);
- size_t passOrder=0;
+ size_t passOrder=0,grooveOrder=0;
  for(size_t order=0;order<route.size();++order){
   const auto& point=route[order];
+  const auto& p=g.paths.at(point.groove-1);
+  if(order && route[order-1].groove!=point.groove)grooveOrder=0;
   if(order && route[order-1].pass!=point.pass) passOrder=0;
   const size_t i=point.source;
   const auto& pose=point.pose;
@@ -209,10 +215,10 @@ void writeRows(const fs::path& target,const gooseneck::Trajectory& p,const Extra
    <<(!pose.safe)<<','<<point.role<<','<<offset.dot(x)<<','<<offset.dot(y)<<','<<offset.dot(z)
    <<','<<offset.x<<','<<offset.y<<','<<offset.z<<','<<a.x<<','<<a.y<<','<<a.z
    <<','<<point.role<<','<<(pose.safe?"generated_safe_transition":"measured_red_seam_point")
-   <<','<<groove<<','<<order<<','<<pose.toolX.x<<','<<pose.toolX.y<<','<<pose.toolX.z
+   <<','<<point.groove<<','<<grooveOrder++<<','<<pose.toolX.x<<','<<pose.toolX.y<<','<<pose.toolX.z
    <<','<<pose.body.x<<','<<pose.body.y<<','<<pose.body.z
    <<','<<(o.positiveBodyZ?"tcp_to_body":"body_to_tcp")
-   <<','<<(o.fixedWorkpieceX?"base_front_intersection":"gooseneck_transverse")<<','<<(o.positiveToolX?"positive_x":"negative_x")
+   <<','<<(p.intersectionReference?"base_front_intersection":"gooseneck_transverse")<<','<<(o.positiveToolX?"positive_x":"negative_x")
    <<','<<o.bodyTiltDegrees<<','<<std::asin(std::clamp(pose.body.dot(gooseneck::unit(g.up)),-1.0,1.0))*180/std::acos(-1.0)
    <<','<<o.sideLeanDegrees<<','<<(o.fixedWorkpieceX?"fixed_workpiece_x":o.jointBisectors?"joint_bisector":"shared")<<','<<p.jointSurfaceCount[i]
    <<','<<p.sideNormal[i].x<<','<<p.sideNormal[i].y<<','<<p.sideNormal[i].z
@@ -234,7 +240,7 @@ void writeCloud(const fs::path& target,const pcl::PointCloud<pcl::PointXYZRGB>& 
 }
 }
 
-const char* gooseneck_sdk::version(){return "1.3.0";}
+const char* gooseneck_sdk::version(){return "1.4.0";}
 gooseneck_sdk::RunResult gooseneck_sdk::run(const RunOptions& options){
  RunResult result;const auto start=std::chrono::steady_clock::now();
  try{
@@ -263,11 +269,12 @@ gooseneck_sdk::RunResult gooseneck_sdk::run(const RunOptions& options){
   }
   const fs::path directory=fs::absolute(options.output_directory);fs::create_directories(directory);
   Scratch temp(directory);const auto input=temp.path/"input.ply";stageInput(options.input_ply,input,s);
-  const auto geometry=extract(input.string(),height,&o);
+  const bool dual=passMode=="dual_groove";
+  if(dual&&selected>2)throw std::invalid_argument("双槽模式的 A 段槽号只能是 1 或 2");
+  const auto geometry=extract(input.string(),height,&o,dual?size_t(selected):0);
   const auto featureStart=std::chrono::steady_clock::now();
   if(size_t(selected)>geometry.paths.size())throw std::runtime_error("Requested groove_index exceeds detected groove count "+std::to_string(geometry.paths.size()));
-  const auto& path=geometry.paths.at(size_t(selected)-1);
-  const auto route=planPasses(path,o,s);
+  const auto route=planPasses(geometry,size_t(selected),o,s);
   std::vector<gooseneck::DisplayPose> poses;
   for(const auto& point:route){
    if(!std::isfinite(point.pose.position.norm())) throw std::runtime_error("Invalid waypoint");
@@ -275,7 +282,7 @@ gooseneck_sdk::RunResult gooseneck_sdk::run(const RunOptions& options){
     throw std::runtime_error("相邻点间距小于 0.5 mm，请核对 "+point.role+" 及上一点的补偿与退距");
    poses.push_back(point.pose);
   }
-  writeRows(temp.path/"features.csv",path,geometry,o,int(selected),route);
+  writeRows(temp.path/"features.csv",geometry,o,route);
   pcl::PointCloud<pcl::PointXYZRGB> cloud;
   if(pcl::io::loadPLYFile((temp.path/"input_colored.ply").string(),cloud)<0)throw std::runtime_error("Cannot read segmented preview");
   std::vector<gooseneck::PreviewPoint> markers;gooseneck::appendTrajectoryPreview(markers,poses);
@@ -294,8 +301,12 @@ gooseneck_sdk::RunResult gooseneck_sdk::run(const RunOptions& options){
   result.seam_point_count=geometry.seamCount;result.path_point_count=route.size();
   result.feature_time_ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-featureStart).count();
   result.status=0;result.message="ok";
-  if(s.at("gooseneck.pass_mode")=="split"){
+  if(dual||passMode=="split"){
    result.message="A=P1..P5 B=P6..P11; P1/P5/P6/P11 transitions";
+   if(dual){
+    result.message+="; A groove="+std::to_string(route.front().groove)+", B groove="+std::to_string(route.back().groove);
+    std::cout<<"WARNING: 双槽 "<<result.message<<"，P5 到 P6 跨槽，须复核整段净空。\n";
+   }
    std::cout<<"WARNING: 鹅颈槽双段合并输出，P5/P6 为转场点。ABB 文本仅传位姿，请核对分段起熄弧逻辑。\n";
   }
   std::cout<<"Gooseneck SDK "<<version()<<": selected groove "<<int(selected)<<'/'<<geometry.paths.size()
@@ -308,7 +319,7 @@ gooseneck_sdk::RunResult gooseneck_sdk::run(const RunOptions& options){
    <<"；工具+Z="<<(o.positiveBodyZ?"TCP->枪体":"枪体->TCP")<<'\n';
   for(size_t i=0;i<route.size();++i){
    const auto& pose=route[i].pose;
-   std::cout<<"P"<<i+1<<" "<<route[i].pass<<" "<<route[i].role
+   std::cout<<"P"<<i+1<<" "<<route[i].pass<<" 槽"<<route[i].groove<<" "<<route[i].role
     <<" 工具X="<<pose.toolX.x<<','<<pose.toolX.y<<','<<pose.toolX.z
     <<" 工具Z="<<pose.toolZ.x<<','<<pose.toolZ.y<<','<<pose.toolZ.z<<'\n';
   }

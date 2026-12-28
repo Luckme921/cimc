@@ -24,7 +24,9 @@ weld_seam_node:
       # single 维持原 8 点。split 按 A(5 点) + B(6 点) 一次发送 11 点。
       # pass_a / pass_b 可单独输出一段。方向 forward 正向，reverse 整段倒序，工具轴不翻转。
       # A 正向 1→2→3，B 正向 3→4→5→6。各段首尾额外带过渡点。
-      # split 时 P1/P5/P6/P11 都是过渡点。原 ABB 协议只传位姿，控制器须识别分段。
+      # dual_groove 双槽流水线，一帧恰好两个槽。groove_index 指定 A 段槽号，B 自动取另一槽。
+      # split / dual_groove 时 P1/P5/P6/P11 都是过渡点。原 ABB 协议只传位姿，控制器须识别分段。
+      # 双槽 P5 到 P6 跨槽，请复核转场净空。每次拍照重新编号，无跨帧跟踪。
       - "gooseneck.pass_mode=single"
       - "gooseneck.pass_a_direction=forward"
       - "gooseneck.pass_b_direction=forward"

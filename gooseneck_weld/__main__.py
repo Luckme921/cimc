@@ -28,7 +28,7 @@ def main():
     except (OSError, ValueError, RuntimeError) as exc:
         print(exc, file=sys.stderr)
         return 1
-    print(f'Poses: {len(rows)} (1 groove)')
+    print(f"Poses: {len(rows)} (grooves: {len({row['groove'] for row in rows})})")
     print(f'PLY: {result}')
     print(f'CSV: {result.with_name(args.output_prefix + "_features.csv")}')
     return 0

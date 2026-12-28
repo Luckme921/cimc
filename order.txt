@@ -1111,3 +1111,18 @@ ros2 launch cimc camera_weld_operator_abb.launch.py workflow_mode:=offline
 # 点击“用当前参数离线预览”，逐行核对 P 号、焊点号及补偿。只看效果可取消退出，确认才写 YAML。
 # split 一条轨迹 P1/P5/P6/P11 是过渡点。原 ABB 文本只含位姿，须核对 P4 后停弧、P7 再起弧。
 # 若 ABB 仅支持单条一次起熄弧，分别选 pass_a 和 pass_b，各自确认启动、请求一次。
+
+# 23. 鹅颈槽双槽流水线 · 同一帧两个槽各取一段，离线验证不连接硬件
+source /opt/ros/humble/setup.bash
+source ~/x86_ros2_ws/install/setup.bash
+ros2 launch cimc camera_weld_operator_abb.launch.py workflow_mode:=offline
+# 工件选 gooseneck → 鹅颈槽参数 → 输出模式 dual_groove。保留 single 单次和 split 同槽分段。
+# 历史点云可选 /home/mini/scut_weld_data/pointclouds/live_20261104_160017_391.ply
+# 或 /home/mini/scut_weld_data/pointclouds/live_20261104_155850_206.ply。回放时先关闭额外 ROI。
+# 双槽共用一个 ROI。要能区分两块槽前脸，保留底板、背板、两槽的焊点 3 和所需竖缝。
+# 槽号沿拟合横轴朝相机 +X 递增。填 1 则槽1取 A、槽2取 B，填 2 则交换槽。每拍重新编号。
+# A 选 forward 为 123，reverse 为 321。B 选 forward 为 3456，reverse 为 6543。
+# 点击“用当前参数离线预览”，查槽号、方向、各自的焊点3补偿和退让。只看效果可取消退出。
+# P1→P2/P3/P4→P5 为 A，P6→P7/P8/P9/P10→P11 为 B，合计 11 点。
+# P5→P6 跨槽，ABB 文本没有起熄弧标记。核对停弧转场和整段净空后再考虑实机。
+# 产线移位后同一实体槽应出现在另一编号处。系统没有跨拍追踪，首尾件及漏拍需另行处理。
