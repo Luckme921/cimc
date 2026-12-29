@@ -1,5 +1,9 @@
 # 波纹板实验库
 
+**[波纹板焊接视觉系统 · 12 页项目导览与实验记录（PDF）](corrugated-guide.pdf)**
+
+第 2–5 页看架构和四种模式，第 6–8 页查响应时间与任务实例，第 9–12 页按编号追溯点表、日志和数据来源。文内链接固定到归档版本，建议下载后使用目录跳转。
+
 [系统运行日志、耗时和失败记录](runtime/README.md) · [按输入文件查运行](runtime/runs.csv)
 
 [软件界面与按钮图解](ui/README.md) · [按文件名查实验](history/index.csv) · [按点组查实际参数](history/parameters.csv) · [批次清单](history/tags.csv)
