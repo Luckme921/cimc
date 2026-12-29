@@ -1,0 +1,52 @@
+Input normals accepted: valid=396918/397142 (ratio=0.999436).
+Loaded XYZ points: 397142; discarded invalid XYZ: 0
+ROI disabled: using full input view (397142 points).
+Points after VoxelGrid: 347683
+Normals after VoxelGrid: source=reused_from_input, valid=347470/347683
+Plane-search points: 150526
+Primary seam clustering: candidates=5658, accepted_clusters=2, sizes=3149,2352; tolerance=3.5 mm, min_size=30
+Secondary profile: red_points=5501, bins=458, valid_line_runs=7/9
+Corner-layer mapping: smaller local_y (toward L side) = PROTRUDING, split_y=28.812 mm
+Built 6 single safe corner points using +/-5 mm fit supports.
+Isolated 5501 robust corrugated seam points!
+Feature[0] START_TRANSITION / generated safe transition : 178.445, 100.497, 370.64 / local_z_to_bottom=23.893 mm
+  Pose[0] protruding_right / inherited_nearest_corner / work=50 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.962574, -0.245606, -0.106465, 0.0423549
+  WorkpiecePose[0] q(wxyz)=-0.130158, 0.043857, -0.938669, 0.316286 / xyz=-179.096, 17.9314, 23.893 / offset_group=start_transition / offset_xyz=-1.5, 5, 3 mm
+Feature[1] PROTRUDING_CORNER / ideal intersection : 179.893, 110.683, 396.987 / local_z_to_bottom=3.89302 mm
+  Pose[1] protruding_right / corner_geometry / work=50 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.962574, -0.245606, -0.106465, 0.0423549
+  WorkpiecePose[1] q(wxyz)=-0.130158, 0.043857, -0.938669, 0.316286 / xyz=-179.096, -2.0686, 3.89302 / offset_group=protruding_right / offset_xyz=-1.5, 5, 3 mm
+Feature[2] PROTRUDING_CORNER / ideal intersection : 70.3624, 110.983, 403.652 / local_z_to_bottom=3.14243 mm
+  Pose[2] protruding_left / corner_geometry / work=45 deg, lead=0 deg, delta=37.0045 deg / q(wxyz)=0.953873, -0.21711, 0.204724, -0.0328217
+  WorkpiecePose[2] q(wxyz)=0.17129, -0.0635971, -0.921688, 0.342208 / xyz=-69.3654, -2.31929, 3.14243 / offset_group=protruding_left / offset_xyz=3, 5.5, 2 mm
+Feature[3] RECESSED_CORNER / measured arc near safe chord : 48.2663, 91.1148, 443.697 / local_z_to_bottom=5.55646 mm
+  Pose[3] recessed_left / corner_geometry / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.953905, -0.217068, 0.204626, -0.0327919
+  WorkpiecePose[3] q(wxyz)=0.17119, -0.0635693, -0.92169, 0.342258 / xyz=-45.0144, -45.7679, 5.55646 / offset_group=recessed_left / offset_xyz=2, 4.5, 1.5 mm
+Feature[4] RECESSED_CORNER / measured arc near safe chord : -48.4465, 90.5251, 447.283 / local_z_to_bottom=6.60605 mm
+  Pose[4] recessed_right / corner_geometry / work=38 deg, lead=0 deg, delta=45.6269 deg / q(wxyz)=0.970583, -0.156029, -0.17913, 0.0392017
+  WorkpiecePose[4] q(wxyz)=-0.190968, 0.0842091, -0.894841, 0.394589 / xyz=51.7489, -44.2367, 6.60605 / offset_group=recessed_right / offset_xyz=0, 4.5, 2 mm
+Feature[5] PROTRUDING_CORNER / ideal intersection : -73.205, 109.019, 412.757 / local_z_to_bottom=4.16607 mm
+  Pose[5] protruding_right / corner_geometry / work=50 deg, lead=0 deg, delta=12.8653 deg / q(wxyz)=0.953899, -0.259179, -0.141188, 0.0544892
+  WorkpiecePose[5] q(wxyz)=-0.165448, 0.052787, -0.938209, 0.299341 / xyz=74.491, -3.93884, 4.16607 / offset_group=protruding_right / offset_xyz=-1.5, 5, 3 mm
+Feature[6] PROTRUDING_CORNER / ideal intersection : -179.018, 111.164, 416.25 / local_z_to_bottom=2.93803 mm
+  Pose[6] protruding_left / corner_geometry / work=45 deg, lead=0 deg, delta=35.5983 deg / q(wxyz)=0.967709, -0.199392, 0.153041, -0.0189722
+  WorkpiecePose[6] q(wxyz)=0.119833, -0.0472016, -0.922673, 0.363437 / xyz=180.328, -0.740541, 2.93803 / offset_group=protruding_left / offset_xyz=3, 5.5, 2 mm
+Feature[7] END_TRANSITION / generated safe transition : -180.467, 100.979, 389.903 / local_z_to_bottom=22.938 mm
+  Pose[7] protruding_left / inherited_nearest_corner / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.967709, -0.199392, 0.153041, -0.0189722
+  WorkpiecePose[7] q(wxyz)=0.119833, -0.0472016, -0.922673, 0.363437 / xyz=180.328, 19.2595, 22.938 / offset_group=end_transition / offset_xyz=3, 5.5, 2 mm
+Final safe transition delta in workpiece XYZ after offsets: start=(0, 20, 20) mm, norm=28.2843 mm; end=(0, 20, 20) mm, norm=28.2843 mm
+Ordered robot path points: 8 (safe transitions=2, adaptive contour samples=0, rounded corner samples=0, straight midpoints=0, measured boundary endpoints=0, protruding corners=4, recessed measured corners=2, recessed safe fallbacks=0)
+Four-type weld feature points: 6
+Path mode: feature_points
+Configured safe transition workpiece offsets: X=0 mm, Y=+20 mm, Z=+20 mm
+Position offsets: per feature group in workpiece XYZ (+X=path, +Y=toward L side, +Z=up).
+Workpiece position columns: X origin=ROI centroid projection, Y=0 at L side, Z=0 at blue bottom.
+Workpiece axes in PLY: X=(-0.998434, -0.00258705, 0.0558918), Y=(-0.0521482, 0.405039, -0.912811), Z=(-0.0202769, -0.914296, -0.40454)
+Quaternion columns: qw/qx/qy/qz are PLY world_from_tool; workpiece_q* are workpiece_from_tool; tool +Z=torch body->TCP; tool +X reference=workpiece_x (-workpiece X)
+Maximum adjacent orientation change: 45.6269 deg
+Robot coordinates: operator_sessions/spot_weld_20261207/results/feature_points_old_features.csv
+Pink transition/path-point visualization: operator_sessions/spot_weld_20261207/results/feature_points_old_result.ply
+White TCP-to-torch-body axes: operator_sessions/spot_weld_20261207/results/feature_points_old_result.ply (length=25 mm)
+Normal processing time: 1.619 ms
+Primary seam extraction time (excluding normals): 599.488 ms
+Secondary feature extraction time: 2.001 ms
+Total time including PLY I/O: 717.047 ms

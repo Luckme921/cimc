@@ -1,0 +1,230 @@
+Input normals accepted: valid=396918/397142 (ratio=0.999436).
+Loaded XYZ points: 397142; discarded invalid XYZ: 0
+ROI disabled: using full input view (397142 points).
+Points after VoxelGrid: 347683
+Normals after VoxelGrid: source=reused_from_input, valid=347470/347683
+Plane-search points: 150526
+Primary seam clustering: candidates=5658, accepted_clusters=2, sizes=3149,2352; tolerance=3.5 mm, min_size=30
+Adaptive contour profile: red_points=5501, bins=458, length=426.787 mm, curvature_bins=112, largest_gap=5.7534 mm, spacing_scale=1, tangent_step_raw_max=33.6785 deg, tangent_step_smoothed_max=6 deg, weld_samples=66, total_path_points=68
+Isolated 5501 robust corrugated seam points!
+Feature[0] START_TRANSITION / generated safe transition : 182.845, 98.5718, 377.662 / local_z_to_bottom=22.7238 mm
+  Pose[0] recessed_right / inherited_nearest_corner / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.982177, -0.185357, -0.0263593, 0.0166034
+  WorkpiecePose[0] q(wxyz)=-0.050432, 0.0207126, -0.923647, 0.379346 / xyz=-183.093, 10.5123, 22.7238 / offset_group=start_transition / offset_xyz=0, 0, 0 mm
+Feature[1] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 184.294, 108.757, 404.009 / local_z_to_bottom=2.72377 mm
+  Pose[1] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.982177, -0.185357, -0.0263593, 0.0166034
+  WorkpiecePose[1] q(wxyz)=-0.050432, 0.0207126, -0.923647, 0.379346 / xyz=-183.093, -9.48768, 2.72377 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[2] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 179.341, 109.208, 402.718 / local_z_to_bottom=2.93365 mm
+  Pose[2] protruding_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=1.13985 deg / q(wxyz)=0.982575, -0.184538, -0.016641, 0.0146978
+  WorkpiecePose[2] q(wxyz)=-0.041273, 0.016999, -0.923723, 0.380451 / xyz=-178.221, -7.86841, 2.93365 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[3] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 175.356, 109.339, 402.49 / local_z_to_bottom=2.98692 mm
+  Pose[3] protruding_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=0.906543 deg / q(wxyz)=0.982795, -0.184012, -0.00888967, 0.0132005
+  WorkpiecePose[3] q(wxyz)=-0.0339758, 0.0140193, -0.923773, 0.381172 / xyz=-174.256, -7.39967, 2.98692 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[4] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 171.356, 108.963, 402.233 / local_z_to_bottom=3.51606 mm
+  Pose[4] protruding_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=0.917698 deg / q(wxyz)=0.982932, -0.183595, -0.00102613, 0.0116987
+  WorkpiecePose[4] q(wxyz)=-0.0265784, 0.0109833, -0.923814, 0.381759 / xyz=-170.275, -7.10885, 3.51606 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[5] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 167.366, 109.137, 402.527 / local_z_to_bottom=3.31886 mm
+  Pose[5] protruding_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=1.09788 deg / q(wxyz)=0.982981, -0.183246, 0.00838959, 0.00991851
+  WorkpiecePose[5] q(wxyz)=-0.0177257, 0.00733459, -0.92385, 0.382273 / xyz=-166.275, -7.09816, 3.31886 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[6] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 161.26, 109.247, 403.029 / local_z_to_bottom=3.13951 mm
+  Pose[6] protruding_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=1.4494 deg / q(wxyz)=0.982856, -0.183037, 0.0208241, 0.00758891
+  WorkpiecePose[6] q(wxyz)=-0.00603793, 0.00250069, -0.923876, 0.382636 / xyz=-160.151, -7.19379, 3.13951 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[7] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 151.911, 108.687, 403.804 / local_z_to_bottom=3.52742 mm
+  Pose[7] protruding_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=1.06532 deg / q(wxyz)=0.982627, -0.183065, 0.029958, 0.00588659
+  WorkpiecePose[7] q(wxyz)=0.00254872, -0.00105569, -0.923879, 0.382675 / xyz=-150.772, -7.64093, 3.52742 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[8] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 139.925, 108.693, 404.175 / local_z_to_bottom=3.61482 mm
+  Pose[8] protruding_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=0.697732 deg / q(wxyz)=0.982791, -0.183029, 0.0239625, 0.00700346
+  WorkpiecePose[8] q(wxyz)=-0.00308788, 0.001279, -0.923879, 0.382671 / xyz=-138.784, -7.35149, 3.61482 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[9] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 127.943, 108.941, 404.781 / local_z_to_bottom=3.38578 mm
+  Pose[9] protruding_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=0.314035 deg / q(wxyz)=0.982723, -0.183037, 0.0266734, 0.00649828
+  WorkpiecePose[9] q(wxyz)=-0.000539476, 0.00022346, -0.92388, 0.382683 / xyz=-126.788, -7.17944, 3.38578 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[10] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 115.97, 108.863, 405.481 / local_z_to_bottom=3.41623 mm
+  Pose[10] protruding_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=2.36533 deg / q(wxyz)=0.981889, -0.183528, 0.0469464, 0.00272216
+  WorkpiecePose[10] q(wxyz)=0.018532, -0.00766745, -0.923848, 0.382234 / xyz=-114.794, -7.22573, 3.41623 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[11] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 104, 108.748, 406.211 / local_z_to_bottom=3.46895 mm
+  Pose[11] protruding_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=2.38051 deg / q(wxyz)=0.980471, -0.184792, 0.0672814, -0.00110081
+  WorkpiecePose[11] q(wxyz)=0.0377069, -0.0155449, -0.923749, 0.380821 / xyz=-102.802, -7.31442, 3.46895 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[12] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 92.0469, 108.446, 407.096 / local_z_to_bottom=3.63005 mm
+  Pose[12] protruding_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=3.94616 deg / q(wxyz)=0.976848, -0.188609, 0.100684, -0.00760621
+  WorkpiecePose[12] q(wxyz)=0.0693851, -0.0282771, -0.923447, 0.376341 / xyz=-90.817, -7.62139, 3.63005 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[13] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 82.6667, 108.163, 408.059 / local_z_to_bottom=3.68888 mm
+  Pose[13] protruding_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.24437 deg / q(wxyz)=0.97119, -0.195166, 0.135919, -0.0150388
+  WorkpiecePose[13] q(wxyz)=0.103195, -0.0412021, -0.92296, 0.368507 / xyz=-81.3969, -8.12534, 3.68888 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[14] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 78.2905, 108.229, 408.578 / local_z_to_bottom=3.50729 mm
+  Pose[14] protruding_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.25174 deg / q(wxyz)=0.963719, -0.204366, 0.170125, -0.0231768
+  WorkpiecePose[14] q(wxyz)=0.136611, -0.0529446, -0.922361, 0.357469 / xyz=-76.9987, -8.34411, 3.50729 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[15] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 74.4977, 107.953, 409.417 / local_z_to_bottom=3.49715 mm
+  Pose[15] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.2703 deg / q(wxyz)=0.954447, -0.216351, 0.202931, -0.0322769
+  WorkpiecePose[15] q(wxyz)=0.169465, -0.0630841, -0.921723, 0.343115 / xyz=-73.1643, -9.02376, 3.49715 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[16] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 71.4861, 106.982, 411.719 / local_z_to_bottom=3.51515 mm
+  Pose[16] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.30717 deg / q(wxyz)=0.943382, -0.231292, 0.233924, -0.0425918
+  WorkpiecePose[16] q(wxyz)=0.201552, -0.0711795, -0.921134, 0.325305 / xyz=-70.0262, -11.3616, 3.51515 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[17] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 69.4288, 105.631, 414.87 / local_z_to_bottom=3.51742 mm
+  Pose[17] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.37176 deg / q(wxyz)=0.930524, -0.249384, 0.262636, -0.0543572
+  WorkpiecePose[17] q(wxyz)=0.23261, -0.0767734, -0.920684, 0.303874 / xyz=-67.7925, -14.6779, 3.51742 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[18] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 67.8491, 104.134, 418.213 / local_z_to_bottom=3.56544 mm
+  Pose[18] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.47547 deg / q(wxyz)=0.915866, -0.270824, 0.288533, -0.0677702
+  WorkpiecePose[18] q(wxyz)=0.262303, -0.0794056, -0.920461, 0.278646 / xyz=-66.0245, -18.2538, 3.56544 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[19] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 66.5867, 102.508, 421.97 / local_z_to_bottom=3.55799 mm
+  Pose[19] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.01909 deg / q(wxyz)=0.901622, -0.292355, 0.308322, -0.0808881
+  WorkpiecePose[19] q(wxyz)=0.286711, -0.0789468, -0.9205, 0.253463 / xyz=-64.5499, -22.2753, 3.55799 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[20] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 65.1395, 100.714, 426.191 / local_z_to_bottom=3.51971 mm
+  Pose[20] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=3.34679 deg / q(wxyz)=0.889132, -0.311696, 0.322094, -0.0924418
+  WorkpiecePose[20] q(wxyz)=0.305148, -0.0765388, -0.920704, 0.230935 / xyz=-62.8644, -26.7803, 3.51971 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[21] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 63.6107, 99.191, 429.537 / local_z_to_bottom=3.5898 mm
+  Pose[21] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=2.70178 deg / q(wxyz)=0.878713, -0.328092, 0.331361, -0.102075
+  WorkpiecePose[21] q(wxyz)=0.318669, -0.0733168, -0.920966, 0.211889 / xyz=-61.1471, -30.3712, 3.5898 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[22] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 59.7413, 98.2373, 430.751 / local_z_to_bottom=4.04913 mm
+  Pose[22] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=0.172458 deg / q(wxyz)=0.878046, -0.329148, 0.33189, -0.102691
+  WorkpiecePose[22] q(wxyz)=0.31948, -0.0730768, -0.920985, 0.210663 / xyz=-57.2134, -31.6637, 4.04913 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[23] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 57.7813, 96.9832, 433.622 / local_z_to_bottom=4.07396 mm
+  Pose[23] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=2.89019 deg / q(wxyz)=0.889199, -0.311591, 0.322028, -0.0923794
+  WorkpiecePose[23] q(wxyz)=0.305056, -0.0765562, -0.920702, 0.231058 / xyz=-55.0927, -34.6904, 4.07396 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[24] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 56.6639, 95.4149, 437.128 / local_z_to_bottom=4.11208 mm
+  Pose[24] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=3.1387 deg / q(wxyz)=0.900925, -0.293425, 0.309175, -0.0815328
+  WorkpiecePose[24] q(wxyz)=0.28781, -0.0788583, -0.920508, 0.252214 / xyz=-53.7771, -38.4678, 4.11208 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[25] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 55.5465, 93.8467, 440.634 / local_z_to_bottom=4.1502 mm
+  Pose[25] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=3.43452 deg / q(wxyz)=0.913189, -0.274823, 0.29262, -0.0702289
+  WorkpiecePose[25] q(wxyz)=0.267195, -0.0795268, -0.92045, 0.273959 / xyz=-52.4614, -42.2453, 4.1502 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[26] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 54.4291, 92.2784, 444.141 / local_z_to_bottom=4.18832 mm
+  Pose[26] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.18044 deg / q(wxyz)=0.927144, -0.254255, 0.269179, -0.0574442
+  WorkpiecePose[26] q(wxyz)=0.239932, -0.0776988, -0.920606, 0.298126 / xyz=-51.1458, -46.0227, 4.18832 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[27] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 52.7199, 90.8701, 446.934 / local_z_to_bottom=4.38074 mm
+  Pose[27] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.39302 deg / q(wxyz)=0.940436, -0.235371, 0.241097, -0.0452962
+  WorkpiecePose[27] q(wxyz)=0.20917, -0.0727795, -0.921008, 0.32046 / xyz=-49.2795, -49.0534, 4.38074 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[28] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 48.8232, 90.3882, 447.588 / local_z_to_bottom=4.63577 mm
+  Pose[28] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.31988 deg / q(wxyz)=0.951935, -0.219687, 0.210611, -0.0346511
+  WorkpiecePose[28] q(wxyz)=0.177305, -0.0652467, -0.921573, 0.33913 / xyz=-45.351, -49.6425, 4.63577 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[29] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 44.8529, 90.3515, 448.008 / local_z_to_bottom=4.57974 mm
+  Pose[29] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.27744 deg / q(wxyz)=0.961641, -0.207004, 0.178203, -0.0252799
+  WorkpiecePose[29] q(wxyz)=0.144616, -0.0555605, -0.922207, 0.354306 / xyz=-41.3634, -49.8341, 4.57974 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[30] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 40.8665, 90.3837, 448.326 / local_z_to_bottom=4.50245 mm
+  Pose[30] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.25506 deg / q(wxyz)=0.969549, -0.197144, 0.144301, -0.0169328
+  WorkpiecePose[30] q(wxyz)=0.111319, -0.0441664, -0.922823, 0.366135 / xyz=-37.3655, -49.9034, 4.50245 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[31] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 34.9536, 90.6761, 448.85 / local_z_to_bottom=4.14328 mm
+  Pose[31] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.24548 deg / q(wxyz)=0.975646, -0.189959, 0.109283, -0.00935312
+  WorkpiecePose[31] q(wxyz)=0.0775908, -0.0314899, -0.923343, 0.374735 / xyz=-31.4334, -49.9544, 4.14328 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[32] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 25.8824, 90.685, 449.535 / local_z_to_bottom=4.04157 mm
+  Pose[32] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.24216 deg / q(wxyz)=0.979921, -0.185335, 0.0734944, -0.00228439
+  WorkpiecePose[32] q(wxyz)=0.0435791, -0.017937, -0.923705, 0.380194 / xyz=-22.3382, -50.1039, 4.04157 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[33] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 13.8975, 90.4569, 450.128 / local_z_to_bottom=4.25333 mm
+  Pose[33] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=2.57845 deg / q(wxyz)=0.981622, -0.183743, 0.0515034, 0.00187045
+  WorkpiecePose[33] q(wxyz)=0.0228241, -0.0094377, -0.923831, 0.382002 / xyz=-10.3383, -50.1124, 4.25333 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[34] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : 1.94724, 90.4151, 450.828 / local_z_to_bottom=4.25089 mm
+  Pose[34] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=2.44347 deg / q(wxyz)=0.982607, -0.183072, 0.0305684, 0.00577298
+  WorkpiecePose[34] q(wxyz)=0.00312259, -0.00129338, -0.923879, 0.382671 / xyz=1.63248, -50.1446, 4.25089 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[35] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -9.84687, 90.3252, 451.185 / local_z_to_bottom=4.42766 mm
+  Pose[35] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=2.71767 deg / q(wxyz)=0.982982, -0.183279, 0.00725848, 0.0101315
+  WorkpiecePose[35] q(wxyz)=-0.018789, 0.00777356, -0.923847, 0.382222 / xyz=13.4283, -49.8923, 4.42766 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[36] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -21.7408, 90.1259, 452.135 / local_z_to_bottom=4.467 mm
+  Pose[36] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=1.84435 deg / q(wxyz)=0.982803, -0.183991, -0.00853575, 0.0131326
+  WorkpiecePose[36] q(wxyz)=-0.0336428, 0.0138829, -0.923775, 0.381202 / xyz=25.3572, -50.2194, 4.467 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[37] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -33.69, 89.8398, 453.032 / local_z_to_bottom=4.60776 mm
+  Pose[37] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.24197 deg / q(wxyz)=0.981059, -0.187396, -0.0446498, 0.0202975
+  WorkpiecePose[37] q(wxyz)=-0.067712, 0.027617, -0.923467, 0.376645 / xyz=37.3386, -50.5313, 4.60776 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[38] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -42.0687, 89.7489, 453.389 / local_z_to_bottom=4.71658 mm
+  Pose[38] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.24382 deg / q(wxyz)=0.977452, -0.19331, -0.0801989, 0.0280354
+  WorkpiecePose[38] q(wxyz)=-0.101537, 0.0405897, -0.922988, 0.368967 / xyz=45.7243, -50.4567, 4.71658 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[39] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -46.0696, 89.6965, 453.396 / local_z_to_bottom=4.84253 mm
+  Pose[39] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.25119 deg / q(wxyz)=0.971976, -0.201822, -0.114846, 0.0366075
+  WorkpiecePose[39] q(wxyz)=-0.134976, 0.0524002, -0.922392, 0.35809 / xyz=49.7196, -50.2762, 4.84253 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[40] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -49.8474, 89.9049, 452.669 / local_z_to_bottom=5.02268 mm
+  Pose[40] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.26902 deg / q(wxyz)=0.964622, -0.213057, -0.148223, 0.0462784
+  WorkpiecePose[40] q(wxyz)=-0.167863, 0.0626288, -0.921754, 0.343902 / xyz=53.4502, -49.3312, 5.02268 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[41] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -53.1969, 90.5983, 451.093 / local_z_to_bottom=5.09445 mm
+  Pose[41] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.30481 deg / q(wxyz)=0.955373, -0.227171, -0.179919, 0.0573099
+  WorkpiecePose[41] q(wxyz)=-0.199993, 0.0708355, -0.92116, 0.326266 / xyz=56.7045, -47.4365, 5.09445 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[42] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -55.4122, 91.9721, 448.099 / local_z_to_bottom=5.09445 mm
+  Pose[42] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.36782 deg / q(wxyz)=0.944206, -0.244347, -0.20947, 0.0699497
+  WorkpiecePose[42] q(wxyz)=-0.231109, 0.0765634, -0.920702, 0.305017 / xyz=58.7455, -44.0317, 5.09445 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[43] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -57.0389, 93.5382, 444.816 / local_z_to_bottom=5.02347 mm
+  Pose[43] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.46917 deg / q(wxyz)=0.93108, -0.264773, -0.236347, 0.0844082
+  WorkpiecePose[43] q(wxyz)=-0.260879, 0.0793521, -0.920465, 0.27998 / xyz=60.1821, -40.3161, 5.02347 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[44] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -59.4567, 95.3642, 441.804 / local_z_to_bottom=4.62141 mm
+  Pose[44] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.39907 deg / q(wxyz)=0.9167, -0.287423, -0.258935, 0.10001
+  WorkpiecePose[44] q(wxyz)=-0.287613, 0.0788747, -0.920506, 0.252439 / xyz=62.4231, -36.7011, 4.62141 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[45] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -61.3292, 97.162, 438.407 / local_z_to_bottom=4.39006 mm
+  Pose[45] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=1.72324 deg / q(wxyz)=0.910725, -0.2969, -0.26665, 0.106433
+  WorkpiecePose[45] q(wxyz)=-0.297288, 0.0778163, -0.920597, 0.24097 / xyz=64.0981, -32.7741, 4.39006 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[46] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -63.4132, 99.6013, 433.33 / local_z_to_bottom=4.25575 mm
+  Pose[46] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.910725, -0.2969, -0.26665, 0.106433
+  WorkpiecePose[46] q(wxyz)=-0.297288, 0.0778163, -0.920597, 0.24097 / xyz=65.8888, -27.0434, 4.25575 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[47] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -67.0013, 102.839, 426.676 / local_z_to_bottom=4.06028 mm
+  Pose[47] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.65434 deg / q(wxyz)=0.926434, -0.272063, -0.244329, 0.0894714
+  WorkpiecePose[47] q(wxyz)=-0.270102, 0.0795513, -0.920448, 0.271093 / xyz=69.0909, -19.4707, 4.06028 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[48] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -68.7886, 104.329, 423.426 / local_z_to_bottom=4.04874 mm
+  Pose[48] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.51171 deg / q(wxyz)=0.940199, -0.250554, -0.218435, 0.074394
+  WorkpiecePose[48] q(wxyz)=-0.240851, 0.077803, -0.920598, 0.297384 / xyz=70.69, -15.8074, 4.04874 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[49] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -71.0121, 105.741, 420.42 / local_z_to_bottom=4.01904 mm
+  Pose[49] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.39569 deg / q(wxyz)=0.951992, -0.232353, -0.189683, 0.0611895
+  WorkpiecePose[49] q(wxyz)=-0.210128, 0.0729709, -0.920993, 0.319833 / xyz=72.7383, -12.3755, 4.01904 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[50] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -74.3944, 106.589, 418.821 / local_z_to_bottom=3.95916 mm
+  Pose[50] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.32133 deg / q(wxyz)=0.961854, -0.217275, -0.158624, 0.0496663
+  WorkpiecePose[50] q(wxyz)=-0.178292, 0.0655112, -0.921554, 0.338612 / xyz=76.0237, -10.3963, 3.95916 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[51] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -78.328, 107.058, 418.375 / local_z_to_bottom=3.79052 mm
+  Pose[51] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.27799 deg / q(wxyz)=0.969816, -0.205132, -0.12574, 0.039586
+  WorkpiecePose[51] q(wxyz)=-0.145625, 0.055884, -0.922188, 0.353893 / xyz=79.9251, -9.59447, 3.79052 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[52] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -82.3122, 107.272, 418.246 / local_z_to_bottom=3.72781 mm
+  Pose[52] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.25561 deg / q(wxyz)=0.975895, -0.19576, -0.0914601, 0.0306893
+  WorkpiecePose[52] q(wxyz)=-0.112344, 0.0445357, -0.922806, 0.365822 / xyz=83.8952, -9.18149, 3.72781 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[53] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -86.2988, 107.322, 418.064 / local_z_to_bottom=3.83657 mm
+  Pose[53] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=4.0327 deg / q(wxyz)=0.979936, -0.189299, -0.0579524, 0.0230941
+  WorkpiecePose[53] q(wxyz)=-0.0803257, 0.032551, -0.923306, 0.374158 / xyz=87.8653, -8.78781, 3.83657 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[54] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -92.3269, 107.411, 418.16 / local_z_to_bottom=3.83902 mm
+  Pose[54] recessed_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=3.88559 deg / q(wxyz)=0.982239, -0.185237, -0.0250515, 0.0163449
+  WorkpiecePose[54] q(wxyz)=-0.0491987, 0.0202145, -0.923658, 0.379508 / xyz=93.8891, -8.52518, 3.83902 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[55] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -101.567, 107.733, 418.462 / local_z_to_bottom=3.60928 mm
+  Pose[55] protruding_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=3.3914 deg / q(wxyz)=0.982973, -0.18339, 0.00394461, 0.0107568
+  WorkpiecePose[55] q(wxyz)=-0.0219044, 0.00905868, -0.923835, 0.382056 / xyz=103.131, -8.188, 3.60928 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[56] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -113.554, 107.959, 418.738 / local_z_to_bottom=3.53411 mm
+  Pose[56] protruding_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=1.31341 deg / q(wxyz)=0.98294, -0.183096, 0.0152033, 0.00863962
+  WorkpiecePose[56] q(wxyz)=-0.0113211, 0.00468735, -0.923868, 0.382516 / xyz=115.113, -7.72356, 3.53411 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[57] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -125.542, 107.899, 418.952 / local_z_to_bottom=3.74525 mm
+  Pose[57] protruding_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=0.193827 deg / q(wxyz)=0.982919, -0.183072, 0.0168816, 0.00832556
+  WorkpiecePose[57] q(wxyz)=-0.00974366, 0.00403469, -0.923871, 0.382559 / xyz=127.096, -7.31843, 3.74525 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[58] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -137.522, 108.149, 419.384 / local_z_to_bottom=3.585 mm
+  Pose[58] protruding_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=0.539591 deg / q(wxyz)=0.982843, -0.183033, 0.0215217, 0.00745871
+  WorkpiecePose[58] q(wxyz)=-0.0053822, 0.00222917, -0.923877, 0.382646 / xyz=139.08, -6.98633, 3.585 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[59] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -149.495, 108.146, 420.089 / local_z_to_bottom=3.54572 mm
+  Pose[59] protruding_right / local_contour_tangent / work=45 deg, lead=0 deg, delta=0.360452 deg / q(wxyz)=0.982775, -0.18303, 0.0246047, 0.00688374
+  WorkpiecePose[59] q(wxyz)=-0.00248415, 0.00102895, -0.923879, 0.382675 / xyz=151.074, -7.00684, 3.54572 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[60] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -161.479, 108.222, 420.554 / local_z_to_bottom=3.53066 mm
+  Pose[60] protruding_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=2.84433 deg / q(wxyz)=0.981774, -0.183619, 0.0489766, 0.00234297
+  WorkpiecePose[60] q(wxyz)=0.0204439, -0.00845639, -0.923841, 0.382137 / xyz=163.065, -6.77553, 3.53066 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[61] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -169.061, 108.201, 420.918 / local_z_to_bottom=3.55597 mm
+  Pose[61] protruding_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=3.59618 deg / q(wxyz)=0.979322, -0.185945, 0.079629, -0.003463
+  WorkpiecePose[61] q(wxyz)=0.0493852, -0.0202899, -0.923657, 0.379483 / xyz=170.655, -6.72099, 3.55597 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[62] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -173.047, 108.121, 421.211 / local_z_to_bottom=3.5921 mm
+  Pose[62] protruding_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=1.78657 deg / q(wxyz)=0.977614, -0.187765, 0.0947306, -0.00641692
+  WorkpiecePose[62] q(wxyz)=0.0637171, -0.0260344, -0.923513, 0.377342 / xyz=174.652, -6.81251, 3.5921 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[63] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -176.796, 107.915, 422.256 / local_z_to_bottom=3.43353 mm
+  Pose[63] protruding_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=1.64373 deg / q(wxyz)=0.975757, -0.189834, 0.108524, -0.00919748
+  WorkpiecePose[63] q(wxyz)=0.0768658, -0.0312078, -0.923352, 0.374884 / xyz=178.454, -7.65483, 3.43353 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[64] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -180.325, 108.054, 424.052 / local_z_to_bottom=2.65154 mm
+  Pose[64] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=1.54405 deg / q(wxyz)=0.973763, -0.192126, 0.121379, -0.0118785
+  WorkpiecePose[64] q(wxyz)=0.0891806, -0.03595, -0.92318, 0.372147 / xyz=182.077, -9.05423, 2.65154 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[65] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -183.749, 108.642, 426.766 / local_z_to_bottom=1.08517 mm
+  Pose[65] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=1.2169 deg / q(wxyz)=0.972021, -0.194175, 0.131429, -0.0140469
+  WorkpiecePose[65] q(wxyz)=0.0988564, -0.0395942, -0.923031, 0.369695 / xyz=185.646, -11.114, 1.08517 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[66] ADAPTIVE_CONTOUR_POINT / robust profile adaptive sampling : -188.723, 108.333, 428.308 / local_z_to_bottom=0.844772 mm
+  Pose[66] recessed_left / local_contour_tangent / work=45 deg, lead=0 deg, delta=1.48672 deg / q(wxyz)=0.969693, -0.196969, 0.143587, -0.0167693
+  WorkpiecePose[66] q(wxyz)=0.110626, -0.043916, -0.922835, 0.366345 / xyz=190.699, -12.3876, 0.844772 / offset_group=adaptive_contour / offset_xyz=0, 0, 0 mm
+Feature[67] END_TRANSITION / generated safe transition : -190.172, 98.1481, 401.961 / local_z_to_bottom=20.8448 mm
+  Pose[67] recessed_left / inherited_nearest_corner / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.969693, -0.196969, 0.143587, -0.0167693
+  WorkpiecePose[67] q(wxyz)=0.110626, -0.043916, -0.922835, 0.366345 / xyz=190.699, 7.6124, 20.8448 / offset_group=end_transition / offset_xyz=0, 0, 0 mm
+Final safe transition delta in workpiece XYZ after offsets: start=(0, 20, 20) mm, norm=28.2843 mm; end=(0, 20, 20) mm, norm=28.2843 mm
+Ordered robot path points: 68 (safe transitions=2, adaptive contour samples=66, rounded corner samples=0, straight midpoints=0, measured boundary endpoints=0, protruding corners=0, recessed measured corners=0, recessed safe fallbacks=0)
+Adaptive contour weld samples: 66 (path.max_points=100, including transitions)
+Path mode: adaptive_contour
+Configured safe transition workpiece offsets: X=0 mm, Y=+20 mm, Z=+20 mm
+Position offsets: per feature group in workpiece XYZ (+X=path, +Y=toward L side, +Z=up).
+Workpiece position columns: X origin=ROI centroid projection, Y=0 at L side, Z=0 at blue bottom.
+Workpiece axes in PLY: X=(-0.998434, -0.00258705, 0.0558918), Y=(-0.0521482, 0.405039, -0.912811), Z=(-0.0202769, -0.914296, -0.40454)
+Quaternion columns: qw/qx/qy/qz are PLY world_from_tool; workpiece_q* are workpiece_from_tool; tool +Z=torch body->TCP; tool +X reference=workpiece_x (-workpiece X)
+Maximum adjacent orientation change: 4.65434 deg
+Robot coordinates: operator_sessions/spot_weld_20261207/results/adaptive_contour_new_features.csv
+Pink transition/path-point visualization: operator_sessions/spot_weld_20261207/results/adaptive_contour_new_result.ply
+White TCP-to-torch-body axes: operator_sessions/spot_weld_20261207/results/adaptive_contour_new_result.ply (length=25 mm)
+Normal processing time: 1.953 ms
+Primary seam extraction time (excluding normals): 603.104 ms
+Secondary feature extraction time: 1.737 ms
+Total time including PLY I/O: 719.631 ms

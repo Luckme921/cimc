@@ -1,0 +1,54 @@
+Input normals accepted: valid=387454/387618 (ratio=0.999577).
+Loaded XYZ points: 387618; discarded invalid XYZ: 0
+ROI disabled: using full input view (387618 points).
+Points after VoxelGrid: 343227
+Normals after VoxelGrid: source=reused_from_input, valid=343070/343227
+Plane-search points: 146984
+Primary seam clustering: candidates=5988, accepted_clusters=2, sizes=4115,1800; tolerance=3.5 mm, min_size=30
+Secondary profile: red_points=5915, bins=441, valid_line_runs=9/9
+Rounded profile extent: x=[-171.632, 186.821] mm; valid runs: 2[-171.632,-169.024]@-0.23461 0[-168.179,-69.0446]@-0.00339214 1[-68.2797,-40.461]@1.71034 0[-39.5338,52.5459]@0.0115776 2[53.3259,78.1212]@-1.86849 2[78.8789,80.6716]@-0.545444 2[81.3848,83.7207]@-0.466565 0[84.5307,182.995]@0.00711724 1[183.55,186.821]@0.597577
+Corner-layer mapping: smaller local_y (toward L side) = PROTRUDING, split_y=29.3419 mm
+Merged 3 nearby topology-consistent protruding detections; kept best-supported feature at local_x=79.8309
+Rounded corner candidates (local_x/state/score): -160.427/0/3.25302 -65.3779/1/58.162 -40.8515/2/58.9678 56.6364/3/55.0287 79.8309/0/52.4704 181.957/1/7.88205
+Rounded selected corners (local_x/state): -160.427/0 -65.3779/1 -40.8515/2 56.6364/3 79.8309/0 181.957/1
+Built 6 single safe corner points using +/-5 mm fit supports.
+Rounded corner anchor[0]: ideal_x=-160.427, safe_x=-160.427, support_gap=0.845261, anchor_x=-160.427, arc=5.5077
+Rounded corner anchor[1]: ideal_x=-65.3779, safe_x=-65.3779, support_gap=0.764832, anchor_x=-65.3779, arc=100.134
+Rounded corner anchor[2]: ideal_x=-40.8515, safe_x=-41.8275, support_gap=0.927231, anchor_x=-40.8515, arc=149.821
+Rounded corner anchor[3]: ideal_x=56.6364, safe_x=55.0427, support_gap=0.780067, anchor_x=56.6364, arc=247.008
+Rounded corner anchor[4]: ideal_x=79.8309, safe_x=79.8309, support_gap=6.40945, anchor_x=81.326, arc=297.931
+Rounded corner anchor[5]: ideal_x=181.957, safe_x=181.957, support_gap=0.555435, anchor_x=181.957, arc=397.201
+Spot weld internal reference (not exported): red_points=5915, full_profile_bins=441, weld_bound_bins=434, detected_corners=6, complete_5_point_corners=4, boundary_single_corners=2, straight_midpoints=2, corner_spacing=3 mm, largest_gap=7.72492 mm, measured_weld_points=23, modeled_gap_points=1, total_path_points=26
+Start safety pose on straight waist: flat blend requested=0.5, applied=0.5, adjacent turn=10.538 deg (limit=15 deg); weld target pose unchanged.
+End safety pose on straight waist: flat blend requested=0.5, applied=0.5, adjacent turn=10.8228 deg (limit=15 deg); weld target pose unchanged.
+波纹板点焊模式：斜边焊点=2，首末安全点=2，总点数=4；不输出圆角/水平边。只提供位姿，ABB须按逐点点焊启停，不能连续带弧跨点。
+Isolated 5915 robust corrugated seam points!
+Feature[0] START_TRANSITION / generated safe transition : 53.6125, 84.4212, 411.065 / local_z_to_bottom=25.2564 mm
+  Pose[0] straight_left_waist / safety_waist_to_flat_blend / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.975206, -0.197872, 0.0948845, -0.0285925
+  WorkpiecePose[0] q(wxyz)=0.084439, -0.0314899, -0.92673, 0.364759 / xyz=-52.9426, -7.8486, 25.2564 / offset_group=start_transition / offset_xyz=4.5, 0, 1.5 mm
+Feature[1] STRAIGHT_MIDPOINT / modeled small hole from adjacent lines; same tool-frame convention : 54.0846, 94.5455, 437.471 / local_z_to_bottom=5.25644 mm
+  Pose[1] straight_left_waist / slerp_between_old_corner_poses / work=45 deg, lead=0 deg, delta=10.5379 deg / q(wxyz)=0.958955, -0.211979, 0.18218, -0.0477584
+  WorkpiecePose[1] q(wxyz)=0.168164, -0.0627137, -0.921749, 0.343753 / xyz=-52.9426, -27.8486, 5.25644 / offset_group=straight_left_waist / offset_xyz=4.5, 0, 1.5 mm
+Feature[2] STRAIGHT_MIDPOINT / measured red seam point; same tool-frame convention : -60.456, 98.7336, 440.666 / local_z_to_bottom=2.74612 mm
+  Pose[2] straight_right_waist / slerp_between_old_corner_poses / work=44 deg, lead=0 deg, delta=42.0921 deg / q(wxyz)=0.961978, -0.207783, -0.174865, 0.0291051
+  WorkpiecePose[2] q(wxyz)=-0.173141, 0.0671707, -0.918053, 0.350269 / xyz=61.6861, -28.9739, 2.74612 / offset_group=straight_right_waist / offset_xyz=-2, 0, 2 mm
+Feature[3] END_TRANSITION / generated safe transition : -60.9281, 88.6094, 414.26 / local_z_to_bottom=22.7461 mm
+  Pose[3] straight_right_waist / safety_waist_to_flat_blend / work=44.5 deg, lead=0 deg, delta=10.8227 deg / q(wxyz)=0.976951, -0.19581, -0.0844151, 0.0100046
+  WorkpiecePose[3] q(wxyz)=-0.0869582, 0.0337357, -0.925089, 0.368117 / xyz=61.6861, -8.97391, 22.7461 / offset_group=end_transition / offset_xyz=-2, 0, 2 mm
+Final safe transition delta in workpiece XYZ after offsets: start=(0, 20, 20) mm, norm=28.2843 mm; end=(0, 20, 20) mm, norm=28.2843 mm
+Ordered robot path points: 4 (safe transitions=2, adaptive contour samples=0, rounded corner samples=0, straight midpoints=2, measured boundary endpoints=0, protruding corners=0, recessed measured corners=0, recessed safe fallbacks=0)
+Spot weld targets: 2 waist midpoints + 2 non-welding safety points; ABB must stop/start welding at each spot, no continuous arc between spots.
+Path mode: spot_weld
+Configured safe transition workpiece offsets: X=0 mm, Y=+20 mm, Z=+20 mm
+Position offsets: per feature group in workpiece XYZ (+X=path, +Y=toward L side, +Z=up).
+Workpiece position columns: X origin=ROI centroid projection, Y=0 at L side, Z=0 at blue bottom.
+Workpiece axes in PLY: X=(-0.999739, 0.0205335, 0.010001), Y=(-0.000778524, 0.406989, -0.913433), Z=(-0.0228263, -0.913202, -0.406867)
+Quaternion columns: qw/qx/qy/qz are PLY world_from_tool; workpiece_q* are workpiece_from_tool; tool +Z=torch body->TCP; tool +X reference=workpiece_x (-workpiece X)
+Maximum adjacent orientation change: 42.0921 deg
+Robot coordinates: operator_sessions/spot_weld_20261207/results/live_20260924_091242_789_spot_features.csv
+Pink transition/path-point visualization: operator_sessions/spot_weld_20261207/results/live_20260924_091242_789_spot_result.ply
+White TCP-to-torch-body axes: operator_sessions/spot_weld_20261207/results/live_20260924_091242_789_spot_result.ply (length=25 mm)
+Normal processing time: 1.532 ms
+Primary seam extraction time (excluding normals): 524.256 ms
+Secondary feature extraction time: 7.623 ms
+Total time including PLY I/O: 639.465 ms

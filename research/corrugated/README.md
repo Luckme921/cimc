@@ -1,5 +1,7 @@
 # 波纹板实验库
 
+[系统运行日志、耗时和失败记录](runtime/README.md) · [按输入文件查运行](runtime/runs.csv)
+
 [软件界面与按钮图解](ui/README.md) · [按文件名查实验](history/index.csv) · [按点组查实际参数](history/parameters.csv) · [批次清单](history/tags.csv)
 
 ## 同一帧七组对照

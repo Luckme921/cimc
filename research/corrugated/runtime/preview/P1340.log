@@ -1,0 +1,126 @@
+Input normals accepted: valid=341641/343151 (ratio=0.9956).
+Loaded XYZ points: 343151; discarded invalid XYZ: 0
+ROI disabled: using full input view (343151 points).
+Points after VoxelGrid: 308974
+Normals after VoxelGrid: source=reused_from_input, valid=307530/308974
+Plane-search points: 135711
+Primary seam clustering: candidates=3396, accepted_clusters=3, sizes=2565,681,50; tolerance=3.5 mm, min_size=30
+Secondary profile: red_points=3296, bins=330, valid_line_runs=5/5
+Rounded profile extent: x=[-135.013, 134.945] mm; valid runs: 0[-135.013,-76.96]@0.0246797 1[-76.2,-48.4258]@1.70404 0[-47.568,42.948]@0.0128087 2[43.8375,74.0834]@-1.68407 0[75.114,134.945]@0.0067502
+Corner-layer mapping: smaller local_y (toward L side) = PROTRUDING, split_y=30.8901 mm
+Rounded corner candidates (local_x/state/score): -74.8721/1/56.6594 -50.8115/2/57.6945 46.3849/3/61.9582 71.8062/0/60.4741
+Rounded selected corners (local_x/state): -74.8721/1 -50.8115/2 46.3849/3 71.8062/0
+Built 4 single safe corner points using +/-5 mm fit supports.
+Rounded corner anchor[0]: ideal_x=-74.8721, safe_x=-74.8721, support_gap=0.760025, anchor_x=-74.8721, arc=59.8792
+Rounded corner anchor[1]: ideal_x=-50.8115, safe_x=-50.3939, support_gap=0.857826, anchor_x=-50.8115, arc=109.423
+Rounded corner anchor[2]: ideal_x=46.3849, safe_x=45.7684, support_gap=0.889526, anchor_x=46.3849, arc=206.329
+Rounded corner anchor[3]: ideal_x=71.8062, safe_x=71.8062, support_gap=1.03055, anchor_x=71.8062, arc=256.412
+Rounded feature path: red_points=3296, full_profile_bins=330, weld_bound_bins=330, detected_corners=4, complete_5_point_corners=4, boundary_single_corners=0, straight_midpoints=5, corner_spacing=3 mm, largest_gap=2.7363 mm, measured_weld_points=27, modeled_gap_points=0, total_path_points=29
+Rounded pose mode: EXPERIMENTAL old-corner constant groups; diagonal midpoints bisect old corner poses, flat midpoints unchanged; outer_blend ignored=0.25; tool-frame reference unchanged; ABB IK not verified
+Isolated 3296 robust corrugated seam points!
+Feature[0] START_TRANSITION / generated safe transition : 146.669, 84.4246, 392.457 / local_z_to_bottom=26.8575 mm
+  Pose[0] straight_protruding_flat / inherited_nearest_corner / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.980953, -0.1926, 0.024919, -0.00392505
+  WorkpiecePose[0] q(wxyz)=0.00805951, -0.00333764, -0.923873, 0.382599 / xyz=-129.655, 15.7264, 26.8575 / offset_group=start_transition / offset_xyz=0, 4.5, 2 mm
+Feature[1] BOUNDARY_SEAM_ENDPOINT / measured red seam point on a supported straight run : 147.601, 95.1096, 418.629 / local_z_to_bottom=6.85754 mm
+  Pose[1] straight_protruding_flat / straight_geometry_same_tool_frame / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.980953, -0.1926, 0.024919, -0.00392505
+  WorkpiecePose[1] q(wxyz)=0.00805951, -0.00333764, -0.923873, 0.382599 / xyz=-129.655, -4.27356, 6.85754 / offset_group=straight_protruding_flat / offset_xyz=0, 4.5, 2 mm
+Feature[2] STRAIGHT_MIDPOINT / measured red seam point; same tool-frame convention : 119.103, 96.0064, 420.679 / local_z_to_bottom=5.86357 mm
+  Pose[2] straight_protruding_flat / straight_geometry_same_tool_frame / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.980953, -0.1926, 0.024919, -0.00392505
+  WorkpiecePose[2] q(wxyz)=0.00805951, -0.00333764, -0.923873, 0.382599 / xyz=-101.099, -5.11261, 5.86357 / offset_group=straight_protruding_flat / offset_xyz=0, 4.5, 2 mm
+Feature[3] ROUNDED_CORNER_SAMPLE / measured red seam XY; robust fitted corner-plane Z; four-type corner pose : 90.1999, 97.6891, 422.373 / local_z_to_bottom=4.29196 mm
+  Pose[3] protruding_left / copied_old_corner_pose / work=45 deg, lead=0 deg, delta=20.4745 deg / q(wxyz)=0.953978, -0.224674, 0.193817, -0.0433757
+  WorkpiecePose[3] q(wxyz)=0.171109, -0.0635468, -0.921692, 0.342298 / xyz=-72.1406, -5.30902, 4.29196 / offset_group=protruding_left / offset_xyz=3, 5.5, 2 mm
+Feature[4] ROUNDED_CORNER_SAMPLE / measured red seam XY; robust fitted corner-plane Z; four-type corner pose : 89.0416, 97.2145, 423.569 / local_z_to_bottom=4.29196 mm
+  Pose[4] protruding_left / copied_old_corner_pose / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.953978, -0.224674, 0.193817, -0.0433757
+  WorkpiecePose[4] q(wxyz)=0.171109, -0.0635468, -0.921692, 0.342298 / xyz=-70.9507, -6.56659, 4.29196 / offset_group=protruding_left / offset_xyz=3, 5.5, 2 mm
+Feature[5] ROUNDED_CORNER_SAMPLE / measured red seam XY; robust fitted corner-plane Z; four-type corner pose : 86.2284, 97.091, 424.023 / local_z_to_bottom=4.29196 mm
+  Pose[5] protruding_left / copied_old_corner_pose / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.953978, -0.224674, 0.193817, -0.0433757
+  WorkpiecePose[5] q(wxyz)=0.171109, -0.0635468, -0.921692, 0.342298 / xyz=-68.1261, -6.96317, 4.29196 / offset_group=protruding_left / offset_xyz=3, 5.5, 2 mm
+Feature[6] ROUNDED_CORNER_SAMPLE / measured red seam XY; robust fitted corner-plane Z; four-type corner pose : 84.4472, 97.0598, 424.198 / local_z_to_bottom=4.29196 mm
+  Pose[6] protruding_left / copied_old_corner_pose / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.953978, -0.224674, 0.193817, -0.0433757
+  WorkpiecePose[6] q(wxyz)=0.171109, -0.0635468, -0.921692, 0.342298 / xyz=-66.3408, -7.09314, 4.29196 / offset_group=protruding_left / offset_xyz=3, 5.5, 2 mm
+Feature[7] ROUNDED_CORNER_SAMPLE / measured red seam point; four-type corner pose : 83.7748, 96.7177, 425.051 / local_z_to_bottom=4.29196 mm
+  Pose[7] protruding_left / copied_old_corner_pose / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.953978, -0.224674, 0.193817, -0.0433757
+  WorkpiecePose[7] q(wxyz)=0.171109, -0.0635468, -0.921692, 0.342298 / xyz=-65.6457, -7.99518, 4.29196 / offset_group=protruding_left / offset_xyz=3, 5.5, 2 mm
+Feature[8] STRAIGHT_MIDPOINT / measured red seam point; same tool-frame convention : 72.9618, 90.4698, 444.46 / local_z_to_bottom=2.77631 mm
+  Pose[8] straight_left_waist / slerp_between_old_corner_poses / work=45 deg, lead=0 deg, delta=0.118694 deg / q(wxyz)=0.954263, -0.224304, 0.192909, -0.0430894
+  WorkpiecePose[8] q(wxyz)=0.170189, -0.0632877, -0.92171, 0.342756 / xyz=-54.2993, -28.0356, 2.77631 / offset_group=straight_left_waist / offset_xyz=4.5, 0, 1.5 mm
+Feature[9] ROUNDED_CORNER_SAMPLE / measured red seam XY; robust fitted corner-plane Z; four-type corner pose : 67.8745, 83.2997, 457.369 / local_z_to_bottom=4.50067 mm
+  Pose[9] recessed_left / copied_old_corner_pose / work=45 deg, lead=0 deg, delta=0.111906 deg / q(wxyz)=0.954546, -0.223933, 0.192002, -0.042803
+  WorkpiecePose[9] q(wxyz)=0.169269, -0.0630285, -0.921727, 0.343212 / xyz=-48.8882, -42.585, 4.50067 / offset_group=recessed_left / offset_xyz=2, 4.5, 1.5 mm
+Feature[10] ROUNDED_CORNER_SAMPLE / measured red seam XY; robust fitted corner-plane Z; four-type corner pose : 65.8685, 82.3909, 459.647 / local_z_to_bottom=4.50067 mm
+  Pose[10] recessed_left / copied_old_corner_pose / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.954546, -0.223933, 0.192002, -0.042803
+  WorkpiecePose[10] q(wxyz)=0.169269, -0.0630285, -0.921727, 0.343212 / xyz=-46.8218, -44.9872, 4.50067 / offset_group=recessed_left / offset_xyz=2, 4.5, 1.5 mm
+Feature[11] ROUNDED_CORNER_SAMPLE / measured red seam XY; robust fitted corner-plane Z; four-type corner pose : 63.7024, 81.9443, 460.834 / local_z_to_bottom=4.50067 mm
+  Pose[11] recessed_left / copied_old_corner_pose / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.954546, -0.223933, 0.192002, -0.042803
+  WorkpiecePose[11] q(wxyz)=0.169269, -0.0630285, -0.921727, 0.343212 / xyz=-44.6247, -46.2004, 4.50067 / offset_group=recessed_left / offset_xyz=2, 4.5, 1.5 mm
+Feature[12] ROUNDED_CORNER_SAMPLE / measured red seam point; four-type corner pose : 60.8969, 81.7588, 461.435 / local_z_to_bottom=4.50067 mm
+  Pose[12] recessed_left / copied_old_corner_pose / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.954546, -0.223933, 0.192002, -0.042803
+  WorkpiecePose[12] q(wxyz)=0.169269, -0.0630285, -0.921727, 0.343212 / xyz=-41.8039, -46.7569, 4.50067 / offset_group=recessed_left / offset_xyz=2, 4.5, 1.5 mm
+Feature[13] ROUNDED_CORNER_SAMPLE / measured red seam point; four-type corner pose : 57.5791, 81.7599, 461.621 / local_z_to_bottom=4.50067 mm
+  Pose[13] recessed_left / copied_old_corner_pose / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.954546, -0.223933, 0.192002, -0.042803
+  WorkpiecePose[13] q(wxyz)=0.169269, -0.0630285, -0.921727, 0.343212 / xyz=-38.4821, -46.8459, 4.50067 / offset_group=recessed_left / offset_xyz=2, 4.5, 1.5 mm
+Feature[14] STRAIGHT_MIDPOINT / measured red seam point; same tool-frame convention : 17.6782, 83.7585, 465.388 / local_z_to_bottom=2.07718 mm
+  Pose[14] straight_recessed_flat / straight_geometry_same_tool_frame / work=45 deg, lead=0 deg, delta=20.7114 deg / q(wxyz)=0.98106, -0.19256, 0.020782, -0.00311348
+  WorkpiecePose[14] q(wxyz)=0.00416334, -0.00172441, -0.923878, 0.382661 / xyz=1.53608, -48.5589, 2.07718 / offset_group=straight_recessed_flat / offset_xyz=0, 3.5, 1 mm
+Feature[15] ROUNDED_CORNER_SAMPLE / measured red seam XY; robust fitted corner-plane Z; four-type corner pose : -24.7472, 81.7562, 465.255 / local_z_to_bottom=4.90628 mm
+  Pose[15] recessed_right / copied_old_corner_pose / work=38 deg, lead=0 deg, delta=23.3966 deg / q(wxyz)=0.970035, -0.162832, -0.177832, 0.0298924
+  WorkpiecePose[15] q(wxyz)=-0.17945, 0.0801741, -0.895211, 0.399959 / xyz=43.9128, -48.1673, 4.90628 / offset_group=recessed_right / offset_xyz=0, 4.5, 2 mm
+Feature[16] ROUNDED_CORNER_SAMPLE / measured red seam XY; robust fitted corner-plane Z; four-type corner pose : -28.0047, 82.0028, 464.853 / local_z_to_bottom=4.90628 mm
+  Pose[16] recessed_right / copied_old_corner_pose / work=38 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.970035, -0.162832, -0.177832, 0.0298924
+  WorkpiecePose[16] q(wxyz)=-0.17945, 0.0801741, -0.895211, 0.399959 / xyz=47.1586, -47.6207, 4.90628 / offset_group=recessed_right / offset_xyz=0, 4.5, 2 mm
+Feature[17] ROUNDED_CORNER_SAMPLE / measured red seam XY; robust fitted corner-plane Z; four-type corner pose : -30.8668, 82.2652, 464.391 / local_z_to_bottom=4.90628 mm
+  Pose[17] recessed_right / copied_old_corner_pose / work=38 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.970035, -0.162832, -0.177832, 0.0298924
+  WorkpiecePose[17] q(wxyz)=-0.17945, 0.0801741, -0.895211, 0.399959 / xyz=50.0075, -47.0222, 4.90628 / offset_group=recessed_right / offset_xyz=0, 4.5, 2 mm
+Feature[18] ROUNDED_CORNER_SAMPLE / measured red seam XY; robust fitted corner-plane Z; four-type corner pose : -33.7711, 82.7832, 463.322 / local_z_to_bottom=4.90628 mm
+  Pose[18] recessed_right / copied_old_corner_pose / work=38 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.970035, -0.162832, -0.177832, 0.0298924
+  WorkpiecePose[18] q(wxyz)=-0.17945, 0.0801741, -0.895211, 0.399959 / xyz=52.8824, -45.7651, 4.90628 / offset_group=recessed_right / offset_xyz=0, 4.5, 2 mm
+Feature[19] ROUNDED_CORNER_SAMPLE / measured red seam point; four-type corner pose : -35.4893, 83.682, 461.279 / local_z_to_bottom=4.90628 mm
+  Pose[19] recessed_right / copied_old_corner_pose / work=38 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.970035, -0.162832, -0.177832, 0.0298924
+  WorkpiecePose[19] q(wxyz)=-0.17945, 0.0801741, -0.895211, 0.399959 / xyz=54.5454, -43.4917, 4.90628 / offset_group=recessed_right / offset_xyz=0, 4.5, 2 mm
+Feature[20] STRAIGHT_MIDPOINT / measured red seam point; same tool-frame convention : -42.7549, 88.6866, 449.163 / local_z_to_bottom=5.1423 mm
+  Pose[20] straight_right_waist / slerp_between_old_corner_poses / work=44 deg, lead=0 deg, delta=6.36028 deg / q(wxyz)=0.963294, -0.213923, -0.158147, 0.0359461
+  WorkpiecePose[20] q(wxyz)=-0.166085, 0.0650274, -0.918209, 0.353666 / xyz=61.4821, -30.2083, 5.1423 / offset_group=straight_right_waist / offset_xyz=-2, 0, 2 mm
+Feature[21] ROUNDED_CORNER_SAMPLE / measured red seam XY; robust fitted corner-plane Z; four-type corner pose : -52.5931, 96.3541, 428.757 / local_z_to_bottom=6.18915 mm
+  Pose[21] protruding_right / copied_old_corner_pose / work=50 deg, lead=0 deg, delta=6.36015 deg / q(wxyz)=0.953585, -0.264355, -0.137974, 0.0418891
+  WorkpiecePose[21] q(wxyz)=-0.152208, 0.0496805, -0.938378, 0.306285 / xyz=70.7596, -8.18976, 6.18915 / offset_group=protruding_right / offset_xyz=-1.5, 5, 3 mm
+Feature[22] ROUNDED_CORNER_SAMPLE / measured red seam point; four-type corner pose : -54.6009, 96.9785, 427.384 / local_z_to_bottom=6.18915 mm
+  Pose[22] protruding_right / copied_old_corner_pose / work=50 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.953585, -0.264355, -0.137974, 0.0418891
+  WorkpiecePose[22] q(wxyz)=-0.152208, 0.0496805, -0.938378, 0.306285 / xyz=72.7302, -6.63293, 6.18915 / offset_group=protruding_right / offset_xyz=-1.5, 5, 3 mm
+Feature[23] ROUNDED_CORNER_SAMPLE / measured red seam point; four-type corner pose : -56.2965, 97.2732, 426.779 / local_z_to_bottom=6.18915 mm
+  Pose[23] protruding_right / copied_old_corner_pose / work=50 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.953585, -0.264355, -0.137974, 0.0418891
+  WorkpiecePose[23] q(wxyz)=-0.152208, 0.0496805, -0.938378, 0.306285 / xyz=74.4091, -5.91898, 6.18915 / offset_group=protruding_right / offset_xyz=-1.5, 5, 3 mm
+Feature[24] ROUNDED_CORNER_SAMPLE / measured red seam XY; robust fitted corner-plane Z; four-type corner pose : -58.3965, 97.4755, 426.416 / local_z_to_bottom=6.18915 mm
+  Pose[24] protruding_right / copied_old_corner_pose / work=50 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.953585, -0.264355, -0.137974, 0.0418891
+  WorkpiecePose[24] q(wxyz)=-0.152208, 0.0496805, -0.938378, 0.306285 / xyz=76.4988, -5.45468, 6.18915 / offset_group=protruding_right / offset_xyz=-1.5, 5, 3 mm
+Feature[25] ROUNDED_CORNER_SAMPLE / measured red seam XY; robust fitted corner-plane Z; four-type corner pose : -60.5944, 97.7172, 425.965 / local_z_to_bottom=6.18915 mm
+  Pose[25] protruding_right / copied_old_corner_pose / work=50 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.953585, -0.264355, -0.137974, 0.0418891
+  WorkpiecePose[25] q(wxyz)=-0.152208, 0.0496805, -0.938378, 0.306285 / xyz=78.684, -4.89124, 6.18915 / offset_group=protruding_right / offset_xyz=-1.5, 5, 3 mm
+Feature[26] STRAIGHT_MIDPOINT / measured red seam point; same tool-frame convention : -87.6767, 99.6128, 428.779 / local_z_to_bottom=3.94788 mm
+  Pose[26] straight_protruding_flat / straight_geometry_same_tool_frame / work=45 deg, lead=0 deg, delta=20.6701 deg / q(wxyz)=0.981105, -0.192552, 0.0187022, -0.00270549
+  WorkpiecePose[26] q(wxyz)=0.00220485, -0.000913266, -0.923879, 0.382677 / xyz=105.86, -6.08191, 3.94788 / offset_group=straight_protruding_flat / offset_xyz=0, 4.5, 2 mm
+Feature[27] BOUNDARY_SEAM_ENDPOINT / measured red seam point on a supported straight run : -119.772, 100.965, 430.779 / local_z_to_bottom=2.63229 mm
+  Pose[27] straight_protruding_flat / straight_geometry_same_tool_frame / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.981105, -0.192552, 0.0187022, -0.00270549
+  WorkpiecePose[27] q(wxyz)=0.00220485, -0.000913266, -0.923879, 0.382677 / xyz=138.014, -6.60959, 2.63229 / offset_group=straight_protruding_flat / offset_xyz=0, 4.5, 2 mm
+Feature[28] END_TRANSITION / generated safe transition : -120.705, 90.2803, 404.607 / local_z_to_bottom=22.6323 mm
+  Pose[28] straight_protruding_flat / inherited_nearest_corner / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.981105, -0.192552, 0.0187022, -0.00270549
+  WorkpiecePose[28] q(wxyz)=0.00220485, -0.000913266, -0.923879, 0.382677 / xyz=138.014, 13.3904, 22.6323 / offset_group=end_transition / offset_xyz=0, 4.5, 2 mm
+Final safe transition delta in workpiece XYZ after offsets: start=(0, 20, 20) mm, norm=28.2843 mm; end=(0, 20, 20) mm, norm=28.2843 mm
+Ordered robot path points: 29 (safe transitions=2, adaptive contour samples=0, rounded corner samples=20, straight midpoints=5, measured boundary endpoints=2, protruding corners=0, recessed measured corners=0, recessed safe fallbacks=0)
+Rounded feature weld points: corner_samples=20, straight_midpoints=5, measured_red_seam_points=25, modeled_gap_points=0
+Path mode: rounded_features
+Configured safe transition workpiece offsets: X=0 mm, Y=+20 mm, Z=+20 mm
+Position offsets: per feature group in workpiece XYZ (+X=path, +Y=toward L side, +Z=up).
+Workpiece position columns: X origin=ROI centroid projection, Y=0 at L side, Z=0 at blue bottom.
+Workpiece axes in PLY: X=(-0.999455, 0.010708, 0.0312396), Y=(-0.0246517, 0.387541, -0.921523), Z=(-0.0219743, -0.92179, -0.387066)
+Quaternion columns: qw/qx/qy/qz are PLY world_from_tool; workpiece_q* are workpiece_from_tool; tool +Z=torch body->TCP; tool +X reference=workpiece_x (-workpiece X)
+Maximum adjacent orientation change: 23.3966 deg
+Robot coordinates: operator_sessions/spot_weld_20261207/results/live_20260924_092948_107_rounded_features.csv
+Pink transition/path-point visualization: operator_sessions/spot_weld_20261207/results/live_20260924_092948_107_rounded_result.ply
+White TCP-to-torch-body axes: operator_sessions/spot_weld_20261207/results/live_20260924_092948_107_rounded_result.ply (length=25 mm)
+Normal processing time: 1.391 ms
+Primary seam extraction time (excluding normals): 578.241 ms
+Secondary feature extraction time: 6.053 ms
+Total time including PLY I/O: 681.417 ms
+
+Rounded boundary: measured red seam extends 60.1412 mm before and 63.1392 mm after the confirmed corner chain; start follows a supported straight run, end follows a supported straight run. Unconfirmed edge fragments are not robot targets.

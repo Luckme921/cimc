@@ -1,0 +1,59 @@
+Input normals accepted: valid=424913/425630 (ratio=0.998315).
+Loaded XYZ points: 425630; discarded invalid XYZ: 0
+ROI disabled: using full input view (425630 points).
+Points after VoxelGrid: 372833
+Normals after VoxelGrid: source=reused_from_input, valid=372134/372833
+Plane-search points: 162314
+Primary seam clustering: candidates=5934, accepted_clusters=5, sizes=3248,2371,45,35,34; tolerance=3.5 mm, min_size=30
+Secondary profile: red_points=5733, bins=519, valid_line_runs=14/20
+Rounded profile extent: x=[-188.729, 239.103] mm; valid runs: 2[-186.919,-183.266]@-5.16675 2[-182.568,-172.09]@-3.66717 1[-171.605,-168.395]@0.533269 2[-167.272,-158.646]@-1.6895 0[-157.792,-56.3485]@0.00670631 1[-55.5816,-36.2681]@1.559 0[-29.0205,70.0389]@0.013271 2[70.8904,74.1335]@-0.388351 2[75.6373,77.1117]@-0.789163 2[78.3399,98.8626]@-1.99396 0[99.7246,195.875]@-0.0213315 1[196.504,213.823]@0.262713 0[217.357,227.557]@-0.152793 1[228.507,236.309]@3.63295
+Corner-layer mapping: smaller local_y (toward L side) = PROTRUDING, split_y=29.7313 mm
+Merged 2 nearby topology-consistent protruding detections; kept best-supported feature at local_x=-171.692
+Merged 2 nearby topology-consistent protruding detections; kept best-supported feature at local_x=225.348
+Merged 3 nearby topology-consistent recessed detections; kept best-supported feature at local_x=75.308
+Rounded corner candidates (local_x/state/score): -171.692/0/31.1789 -158.123/0/21.4947 -53.3859/1/39.2859 -26.3652/2/35.0489 75.308/3/44.4126 96.2682/0/48.7733 191.173/1/19.9873 225.348/1/10.114
+Topology stabilization kept 6/8 merged corner candidates in the four-state corrugation cycle.
+Rounded selected corners (local_x/state): -171.692/0 -53.3859/1 -26.3652/2 75.308/3 96.2682/0 191.173/1
+Built 6 single safe corner points using +/-5 mm fit supports.
+Rounded corner anchor[0]: ideal_x=-171.692, safe_x=-171.692, support_gap=14.2979, anchor_x=-164.941, arc=26.4244
+Rounded corner anchor[1]: ideal_x=-53.3859, safe_x=-53.3859, support_gap=0.766918, anchor_x=-53.3859, arc=129.733
+Rounded corner anchor[2]: ideal_x=-26.3652, safe_x=-25.6476, support_gap=7.24767, anchor_x=-32.6443, arc=174.148
+Rounded corner anchor[3]: ideal_x=75.308, safe_x=74.1495, support_gap=8.30101, anchor_x=74.1894, arc=281.275
+Rounded corner anchor[4]: ideal_x=96.2682, safe_x=96.2682, support_gap=0.862, anchor_x=96.2682, arc=330.677
+Rounded corner anchor[5]: ideal_x=191.173, safe_x=191.173, support_gap=0.629211, anchor_x=191.173, arc=424.921
+Spot weld internal reference (not exported): red_points=5733, full_profile_bins=519, weld_bound_bins=460, detected_corners=6, complete_5_point_corners=4, boundary_single_corners=2, straight_midpoints=2, corner_spacing=3 mm, largest_gap=6.78026 mm, measured_weld_points=21, modeled_gap_points=3, total_path_points=26
+Start safety pose on straight waist: flat blend requested=0.5, applied=0.5, adjacent turn=10.1849 deg (limit=15 deg); weld target pose unchanged.
+End safety pose on straight waist: flat blend requested=0.5, applied=0.5, adjacent turn=11.2045 deg (limit=15 deg); weld target pose unchanged.
+波纹板点焊模式：斜边焊点=2，首末安全点=2，总点数=4；不输出圆角/水平边。只提供位姿，ABB须按逐点点焊启停，不能连续带弧跨点。
+Isolated 5733 robust corrugated seam points!
+Feature[0] START_TRANSITION / generated safe transition : 59.1226, 89.2419, 399.385 / local_z_to_bottom=24.9387 mm
+  Pose[0] straight_left_waist / safety_waist_to_flat_blend / work=45 deg, lead=0 deg, delta=0 deg / q(wxyz)=0.973572, -0.199075, 0.111126, -0.0133596
+  WorkpiecePose[0] q(wxyz)=0.0816529, -0.0306815, -0.926525, 0.365983 / xyz=-59.0614, -6.15793, 24.9387 / offset_group=start_transition / offset_xyz=4.5, 0, 1.5 mm
+Feature[1] STRAIGHT_MIDPOINT / measured red seam point; same tool-frame convention : 60.5252, 99.4295, 425.733 / local_z_to_bottom=4.93866 mm
+  Pose[1] straight_left_waist / slerp_between_old_corner_poses / work=45 deg, lead=0 deg, delta=10.1848 deg / q(wxyz)=0.956729, -0.213454, 0.195204, -0.0316594
+  WorkpiecePose[1] q(wxyz)=0.162661, -0.0611207, -0.921856, 0.346392 / xyz=-59.0614, -26.1579, 4.93866 / offset_group=straight_left_waist / offset_xyz=4.5, 0, 1.5 mm
+Feature[2] STRAIGHT_MIDPOINT / measured red seam point; same tool-frame convention : -60.6858, 97.2547, 435.885 / local_z_to_bottom=5.40067 mm
+  Pose[2] straight_right_waist / slerp_between_old_corner_poses / work=44 deg, lead=0 deg, delta=42.141 deg / q(wxyz)=0.963399, -0.20855, -0.162084, 0.0457955
+  WorkpiecePose[2] q(wxyz)=-0.179144, 0.0687873, -0.917959, 0.347171 / xyz=62.519, -30.3855, 5.40067 / offset_group=straight_right_waist / offset_xyz=-2, 0, 2 mm
+Feature[3] END_TRANSITION / generated safe transition : -62.0884, 87.067, 409.536 / local_z_to_bottom=25.4007 mm
+  Pose[3] straight_right_waist / safety_waist_to_flat_blend / work=44.5 deg, lead=0 deg, delta=11.2043 deg / q(wxyz)=0.977734, -0.196777, -0.0682829, 0.0255426
+  WorkpiecePose[3] q(wxyz)=-0.0900018, 0.0345587, -0.925339, 0.366679 / xyz=62.519, -10.3855, 25.4007 / offset_group=end_transition / offset_xyz=-2, 0, 2 mm
+Final safe transition delta in workpiece XYZ after offsets: start=(0, 20, 20) mm, norm=28.2843 mm; end=(0, 20, 20) mm, norm=28.2843 mm
+Ordered robot path points: 4 (safe transitions=2, adaptive contour samples=0, rounded corner samples=0, straight midpoints=2, measured boundary endpoints=0, protruding corners=0, recessed measured corners=0, recessed safe fallbacks=0)
+Spot weld targets: 2 waist midpoints + 2 non-welding safety points; ABB must stop/start welding at each spot, no continuous arc between spots.
+Path mode: spot_weld
+Configured safe transition workpiece offsets: X=0 mm, Y=+20 mm, Z=+20 mm
+Position offsets: per feature group in workpiece XYZ (+X=path, +Y=toward L side, +Z=up).
+Workpiece position columns: X origin=ROI centroid projection, Y=0 at L side, Z=0 at blue bottom.
+Workpiece axes in PLY: X=(-0.998579, -0.000332266, 0.0532848), Y=(-0.0488546, 0.404955, -0.91303), Z=(-0.0212746, -0.914336, -0.404396)
+Quaternion columns: qw/qx/qy/qz are PLY world_from_tool; workpiece_q* are workpiece_from_tool; tool +Z=torch body->TCP; tool +X reference=workpiece_x (-workpiece X)
+Maximum adjacent orientation change: 42.141 deg
+Robot coordinates: operator_sessions/spot_weld_20261207/results/capture_1790216105559_spot_features.csv
+Pink transition/path-point visualization: operator_sessions/spot_weld_20261207/results/capture_1790216105559_spot_result.ply
+White TCP-to-torch-body axes: operator_sessions/spot_weld_20261207/results/capture_1790216105559_spot_result.ply (length=25 mm)
+Normal processing time: 2.217 ms
+Primary seam extraction time (excluding normals): 679.504 ms
+Secondary feature extraction time: 8.412 ms
+Total time including PLY I/O: 808.687 ms
+
+Rounded boundary: measured red seam extends 17.0373 mm before and 47.9298 mm after the confirmed corner chain; start remains at the confirmed corner, end remains at the confirmed corner. Unconfirmed edge fragments are not robot targets.
