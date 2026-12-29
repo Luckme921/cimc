@@ -1,0 +1,22 @@
+<WS>/research/2026-12-29/modes/.gooseneck-rQi0FV/input.ply: U plates=1, depth=27.1274, vertical limit=40, highest vertical=39.9804, seam vertical=766, seam bottom=2229
+  U span 76.1801 .. 170.18
+  U 1 left vertical bins: 28 43 42 42 44 42 41 47 44 45
+  U 1 right vertical bins: 44 45 33 29 33 24 39 30 33 38
+  Label counts: 9031 36780 35526 419 47466 2038 299 5532 2995
+WARNING: 鹅颈槽双段合并输出，P5/P6 为转场点。ABB 文本仅传位姿，请核对分段起熄弧逻辑。
+Gooseneck SDK 1.4.1: selected groove 1/1, 11 points, mode=split, tool +X=+green/yellow plane intersection, orientation=fixed_workpiece_x, body tilt=0 deg, outward side lean=0 deg (no collision guarantee)
+绿色底板/黄色立面交线参考X（相机坐标，正向朝相机+X）=0.985301,0.0618962,0.159217；工具+Z=枪体->TCP
+P1 pass_a 槽1 safe_start 工具X=0.985301,0.0618962,0.159217 工具Z=-0.170803,0.371735,0.912491
+P2 pass_a 槽1 weld_start 工具X=0.985301,0.0618962,0.159217 工具Z=-0.170803,0.371735,0.912491
+P3 pass_a 槽1 corner_1 工具X=0.985301,0.0618962,0.159217 工具Z=-0.170803,0.371735,0.912491
+P4 pass_a 槽1 pass_a_weld_3 工具X=0.985301,0.0618962,0.159217 工具Z=-0.170803,0.371735,0.912491
+P5 pass_a 槽1 pass_a_safe_3 工具X=0.985301,0.0618962,0.159217 工具Z=-0.170803,0.371735,0.912491
+P6 pass_b 槽1 pass_b_safe_3 工具X=0.985301,0.0618962,0.159217 工具Z=-0.170803,0.371735,0.912491
+P7 pass_b 槽1 pass_b_weld_3 工具X=0.985301,0.0618962,0.159217 工具Z=-0.170803,0.371735,0.912491
+P8 pass_b 槽1 corner_3 工具X=0.985301,0.0618962,0.159217 工具Z=-0.170803,0.371735,0.912491
+P9 pass_b 槽1 corner_4 工具X=0.985301,0.0618962,0.159217 工具Z=-0.170803,0.371735,0.912491
+P10 pass_b 槽1 weld_end 工具X=0.985301,0.0618962,0.159217 工具Z=-0.170803,0.371735,0.912491
+P11 pass_b 槽1 safe_end 工具X=0.985301,0.0618962,0.159217 工具Z=-0.170803,0.371735,0.912491
+CSV: <WS>/research/2026-12-29/modes/M04_features.csv
+PLY: <WS>/research/2026-12-29/modes/M04_result.ply
+Total: 98.1446 ms

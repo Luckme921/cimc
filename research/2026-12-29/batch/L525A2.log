@@ -1,0 +1,28 @@
+槽 1 实测点数：左竖缝 0，右竖缝 359，底缝 1956
+槽 2 实测点数：左竖缝 305，右竖缝 0，底缝 1743
+<WS>/operator_sessions/20261229_dual_x/dual/.gooseneck-Zr8wl7/input.ply: U plates=2, depth=25.4844, vertical limit=40, highest vertical=39.9926, seam vertical=664, seam bottom=3699
+  U span -196.867 .. -104.867
+  U span 15.133 .. 111.133
+  U 1 left vertical bins: 0 0 0 0 0 0 0 0 0 0
+  U 1 right vertical bins: 42 37 28 40 27 35 39 38 32 41
+  U 2 left vertical bins: 28 40 28 27 31 33 34 30 22 32
+  U 2 right vertical bins: 0 0 0 0 0 0 0 0 0 0
+  Label counts: 549 50294 39499 67 73305 694 2306 7084 4363
+WARNING: 双槽 A=P1..P5 B=P6..P11; P1/P5/P6/P11 transitions; A groove=2, B groove=1，P5 到 P6 跨槽，须复核整段净空。
+WARNING: 鹅颈槽双段合并输出，P5/P6 为转场点。ABB 文本仅传位姿，请核对分段起熄弧逻辑。
+Gooseneck SDK 1.4.1: selected groove 2/2, 11 points, mode=dual_groove, tool +X=+transverse chord (projected when tilted), orientation=shared, body tilt=0 deg, outward side lean=0 deg (no collision guarantee)
+绿色底板/黄色立面交线参考X（相机坐标，正向朝相机+X）=0.999511,-0.00986126,-0.0296582；工具+Z=枪体->TCP
+P1 pass_a 槽2 pass_a_safe_3 工具X=0.643553,-0.387032,-0.660338 工具Z=0.722185,0.0212496,0.691373
+P2 pass_a 槽2 pass_a_weld_3 工具X=0.643553,-0.387032,-0.660338 工具Z=0.722185,0.0212496,0.691373
+P3 pass_a 槽2 corner_1 工具X=0.797056,-0.380314,-0.469109 工具Z=0.518614,0.0330548,0.854369
+P4 pass_a 槽2 weld_start 工具X=0.797056,-0.380314,-0.469109 工具Z=0.518614,0.0330548,0.854369
+P5 pass_a 槽2 safe_start 工具X=0.999599,-0.0192051,-0.0208001 工具Z=0.0217247,0.0492565,0.99855
+P6 pass_b 槽1 pass_b_safe_3 工具X=0.638638,-0.379325,-0.669517 工具Z=0.731518,0.0292737,0.681194
+P7 pass_b 槽1 pass_b_weld_3 工具X=0.638638,-0.379325,-0.669517 工具Z=0.731518,0.0292737,0.681194
+P8 pass_b 槽1 corner_3 工具X=0.731518,0.0292737,0.681194 工具Z=-0.681796,0.0401487,0.730439
+P9 pass_b 槽1 corner_4 工具X=0.731518,0.0292737,0.681194 工具Z=-0.681796,0.0401487,0.730439
+P10 pass_b 槽1 weld_end 工具X=0.731518,0.0292737,0.681194 工具Z=-0.681796,0.0401487,0.730439
+P11 pass_b 槽1 safe_end 工具X=0.999364,-0.00768975,-0.0348219 工具Z=0.0351582,0.0490891,0.998175
+CSV: <WS>/operator_sessions/20261229_dual_x/dual/live_20261228_193937_525_A2_features.csv
+PLY: <WS>/operator_sessions/20261229_dual_x/dual/live_20261228_193937_525_A2_result.ply
+Total: 135.956 ms

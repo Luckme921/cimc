@@ -1,0 +1,28 @@
+槽 1 实测点数：左竖缝 0，右竖缝 349，底缝 2126
+槽 2 实测点数：左竖缝 309，右竖缝 336，底缝 1708
+<WS>/operator_sessions/20261229_dual_x/capture/.gooseneck-AaZTXH/input.ply: U plates=2, depth=25.3746, vertical limit=40, highest vertical=39.9948, seam vertical=994, seam bottom=3834
+  U span -196.263 .. -104.263
+  U span 15.7373 .. 111.737
+  U 1 left vertical bins: 0 0 0 0 0 0 0 0 0 0
+  U 1 right vertical bins: 47 33 35 36 30 31 31 36 36 34
+  U 2 left vertical bins: 33 35 29 28 26 32 29 26 33 38
+  U 2 right vertical bins: 49 31 31 29 35 35 32 30 31 33
+  Label counts: 811 73888 48887 207 73627 743 2457 6518 4828
+WARNING: 双槽 A=P1..P5 B=P6..P11; P1/P5/P6/P11 transitions; A groove=2, B groove=1，P5 到 P6 跨槽，须复核整段净空。
+WARNING: 鹅颈槽双段合并输出，P5/P6 为转场点。ABB 文本仅传位姿，请核对分段起熄弧逻辑。
+Gooseneck SDK 1.4.1: selected groove 2/2, 11 points, mode=dual_groove, tool +X=+transverse chord (projected when tilted), orientation=shared, body tilt=0 deg, outward side lean=0 deg (no collision guarantee)
+绿色底板/黄色立面交线参考X（相机坐标，正向朝相机+X）=0.999493,-0.00828695,-0.03075；工具+Z=枪体->TCP
+P1 pass_a 槽2 pass_a_safe_3 工具X=0.652398,-0.373875,-0.659238 工具Z=0.719818,0.0334922,0.693354
+P2 pass_a 槽2 pass_a_weld_3 工具X=0.652398,-0.373875,-0.659238 工具Z=0.719818,0.0334922,0.693354
+P3 pass_a 槽2 corner_1 工具X=0.805238,-0.36463,-0.467585 工具Z=0.515628,0.041233,0.85582
+P4 pass_a 槽2 weld_start 工具X=0.805238,-0.36463,-0.467585 工具Z=0.515628,0.041233,0.85582
+P5 pass_a 槽2 safe_start 工具X=0.999835,-0.000583692,-0.0181338 工具Z=0.0181409,0.0479488,0.998685
+P6 pass_b 槽1 pass_b_safe_3 工具X=0.652383,-0.365308,-0.664038 工具Z=0.724279,0.0424823,0.688197
+P7 pass_b 槽1 pass_b_weld_3 工具X=0.652383,-0.365308,-0.664038 工具Z=0.724279,0.0424823,0.688197
+P8 pass_b 槽1 corner_3 工具X=0.724279,0.0424823,0.688197 工具Z=-0.689377,0.0252272,0.723964
+P9 pass_b 槽1 corner_4 工具X=0.724279,0.0424823,0.688197 工具Z=-0.689377,0.0252272,0.723964
+P10 pass_b 槽1 weld_end 工具X=0.724279,0.0424823,0.688197 工具Z=-0.689377,0.0252272,0.723964
+P11 pass_b 槽1 safe_end 工具X=0.999606,0.0122012,-0.0252912 工具Z=0.0246801,0.0478779,0.998548
+CSV: <WS>/operator_sessions/20261229_dual_x/capture/capture_1798458889668_A2_features.csv
+PLY: <WS>/operator_sessions/20261229_dual_x/capture/capture_1798458889668_A2_result.ply
+Total: 174.137 ms

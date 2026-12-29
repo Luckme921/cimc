@@ -1,0 +1,31 @@
+[INFO] [1798522116.656595061] [weld_seam_node]: Weld seam SDK 1.4.1 ready; input topic=/camera/pointcloud_file, output=<WS>/operator_sessions/20261229_dual_x/ros_check, auto_process=true
+[INFO] [1798522116.656670149] [weld_seam_node]: 当前焊缝算法：gooseneck；参数来自启动时 YAML，修改后请重启节点。
+[INFO] [1798522116.805100630] [weld_seam_node]: Extracting weld seam from: <DATA>/pointclouds/live_20261228_201355_643.ply
+[INFO] [1798522116.953854810] [weld_seam_node]: Extraction succeeded: seam=5062, path=11, total=148.436 ms
+[INFO] [1798522117.117477296] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+双槽斜侧壁定位：前脸横向 -196.176 mm，背板接触线 -211.424 mm
+槽 1 实测点数：左竖缝 292，右竖缝 342，底缝 2108
+槽 2 实测点数：左竖缝 307，右竖缝 328，底缝 1685
+<WS>/operator_sessions/20261229_dual_x/ros_check/.gooseneck-tYoPS8/input.ply: U plates=2, depth=25.2357, vertical limit=40, highest vertical=39.9686, seam vertical=1269, seam bottom=3793
+  U span -196.176 .. -104.176
+  U span 15.8239 .. 111.824
+  U 1 left vertical bins: 55 32 18 26 25 27 31 24 29 25
+  U 1 right vertical bins: 36 33 32 34 33 33 34 36 34 37
+  U 2 left vertical bins: 33 36 30 23 27 32 35 30 31 30
+  U 2 right vertical bins: 42 36 36 32 30 24 31 33 35 29
+  Label counts: 706 72332 37005 190 71981 813 2406 6749 5062
+WARNING: 双槽 A=P1..P5 B=P6..P11; P1/P5/P6/P11 transitions; A groove=1, B groove=2，P5 到 P6 跨槽，须复核整段净空。
+WARNING: 鹅颈槽双段合并输出，P5/P6 为转场点。ABB 文本仅传位姿，请核对分段起熄弧逻辑。
+Gooseneck SDK 1.4.1: selected groove 1/2, 11 points, mode=dual_groove, tool +X=+green/yellow plane intersection, orientation=fixed_workpiece_x, body tilt=0 deg, outward side lean=0 deg (no collision guarantee)
+绿色底板/黄色立面交线参考X（相机坐标，正向朝相机+X）=0.999488,-0.00892125,-0.0307401；工具+Z=枪体->TCP
+P1 pass_a 槽1 safe_start 工具X=0.999488,-0.00892125,-0.0307401 工具Z=0.0310828,0.0412202,0.998666
+P2 pass_a 槽1 weld_start 工具X=0.999488,-0.00892125,-0.0307401 工具Z=0.0310828,0.0412202,0.998666
+P3 pass_a 槽1 corner_1 工具X=0.999488,-0.00892125,-0.0307401 工具Z=0.0310828,0.0412202,0.998666
+P4 pass_a 槽1 pass_a_weld_3 工具X=0.999488,-0.00892125,-0.0307401 工具Z=0.0310828,0.0412202,0.998666
+P5 pass_a 槽1 pass_a_safe_3 工具X=0.999488,-0.00892125,-0.0307401 工具Z=0.0310828,0.0412202,0.998666
+P6 pass_b 槽2 pass_b_safe_3 工具X=0.999488,-0.00892125,-0.0307401 工具Z=0.0310828,0.0412202,0.998666
+P7 pass_b 槽2 pass_b_weld_3 工具X=0.999488,-0.00892125,-0.0307401 工具Z=0.0310828,0.0412202,0.998666
+P8 pass_b 槽2 corner_3 工具X=0.999488,-0.00892125,-0.0307401 工具Z=0.0310828,0.0412202,0.998666
+P9 pass_b 槽2 corner_4 工具X=0.999488,-0.00892125,-0.0307401 工具Z=0.0310828,0.0412202,0.998666
+P10 pass_b 槽2 weld_end 工具X=0.999488,-0.00892125,-0.0307401 工具Z=0.0310828,0.0412202,0.998666
+P11 pass_b 槽2 safe_end 工具X=0.999488,-0.00892125,-0.0307401 工具Z=0.0310828,0.0412202,0.998666

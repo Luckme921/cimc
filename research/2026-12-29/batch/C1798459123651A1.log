@@ -1,0 +1,29 @@
+双槽斜侧壁定位：前脸横向 -195.955 mm，背板接触线 -211.366 mm
+槽 1 实测点数：左竖缝 315，右竖缝 341，底缝 2033
+槽 2 实测点数：左竖缝 301，右竖缝 330，底缝 1735
+<WS>/operator_sessions/20261229_dual_x/capture/.gooseneck-6uVTMV/input.ply: U plates=2, depth=25.4205, vertical limit=40, highest vertical=39.8964, seam vertical=1287, seam bottom=3768
+  U span -195.955 .. -103.955
+  U span 16.0454 .. 112.045
+  U 1 left vertical bins: 59 31 27 29 25 29 23 30 30 32
+  U 1 right vertical bins: 44 35 28 33 35 31 34 34 35 32
+  U 2 left vertical bins: 30 37 32 27 29 24 37 28 26 31
+  U 2 right vertical bins: 50 32 27 32 34 27 31 34 32 31
+  Label counts: 758 73651 48984 135 73820 751 2437 6424 5055
+WARNING: 双槽 A=P1..P5 B=P6..P11; P1/P5/P6/P11 transitions; A groove=1, B groove=2，P5 到 P6 跨槽，须复核整段净空。
+WARNING: 鹅颈槽双段合并输出，P5/P6 为转场点。ABB 文本仅传位姿，请核对分段起熄弧逻辑。
+Gooseneck SDK 1.4.1: selected groove 1/2, 11 points, mode=dual_groove, tool +X=+transverse chord (projected when tilted), orientation=shared, body tilt=0 deg, outward side lean=0 deg (no collision guarantee)
+绿色底板/黄色立面交线参考X（相机坐标，正向朝相机+X）=0.999558,-0.00862326,-0.0284465；工具+Z=枪体->TCP
+P1 pass_a 槽1 pass_a_safe_3 工具X=0.656564,-0.364633,-0.660277 工具Z=0.719907,0.0417269,0.692815
+P2 pass_a 槽1 pass_a_weld_3 工具X=0.656564,-0.364633,-0.660277 工具Z=0.719907,0.0417269,0.692815
+P3 pass_a 槽1 corner_1 工具X=0.809433,-0.3537,-0.468736 工具Z=0.51577,0.0466437,0.855457
+P4 pass_a 槽1 weld_start 工具X=0.809433,-0.3537,-0.468736 工具Z=0.51577,0.0466437,0.855457
+P5 pass_a 槽1 safe_start 工具X=0.999746,0.0121881,-0.0189459 工具Z=0.0183559,0.0468227,0.998735
+P6 pass_b 槽2 pass_b_safe_3 工具X=0.661488,-0.368941,-0.652929 工具Z=0.712442,0.0372304,0.700743
+P7 pass_b 槽2 pass_b_weld_3 工具X=0.661488,-0.368941,-0.652929 工具Z=0.712442,0.0372304,0.700743
+P8 pass_b 槽2 corner_3 工具X=0.712442,0.0372304,0.700743 工具Z=-0.701705,0.0290542,0.711875
+P9 pass_b 槽2 corner_4 工具X=0.712442,0.0372304,0.700743 工具Z=-0.701705,0.0290542,0.711875
+P10 pass_b 槽2 weld_end 工具X=0.712442,0.0372304,0.700743 工具Z=-0.701705,0.0290542,0.711875
+P11 pass_b 槽2 safe_end 工具X=0.999952,0.00578147,-0.00787167 工具Z=0.00759218,0.0468703,0.998872
+CSV: <WS>/operator_sessions/20261229_dual_x/capture/capture_1798459123651_A1_features.csv
+PLY: <WS>/operator_sessions/20261229_dual_x/capture/capture_1798459123651_A1_result.ply
+Total: 171.764 ms

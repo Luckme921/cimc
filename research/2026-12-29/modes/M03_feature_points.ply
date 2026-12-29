@@ -1,0 +1,11 @@
+ply
+format binary_little_endian 1.0
+element vertex 6
+property float x
+property float y
+property float z
+property uchar red
+property uchar green
+property uchar blue
+end_header
+«/%AcrΤB>;ΫCÿ“‹@ΰwξB33λCÿ“ΥA―BΫκψB™ρCÿ“ΟhΖBφόκBg&όCÿ“M3ΡBϊB™φCÿ“aÿB†4²B1cξCÿ“

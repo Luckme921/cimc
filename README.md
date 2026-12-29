@@ -18,6 +18,7 @@
 | 调焊缝 ROI、角点、姿态与偏移 | [焊缝节点说明](src/weld_seam_perception/README.md) · [当前 YAML](src/weld_seam_perception/config/weld_seam.yaml) |
 | 查算法 C++、SDK 构建或独立 PLY 测试 | [工作区内算法源码](x86_weld_seam_test/README.md) |
 | 鹅颈槽单槽、分段与双槽流水线，调节姿态和偏移 | [鹅颈槽独立 SDK](gooseneck_weld/README.md) · [鹅颈槽 YAML](src/weld_seam_perception/config/gooseneck.yaml) |
+| 汇报鹅颈槽五种工作模式，查历史点云、配对实验和运行日志 | [10 页图解 PDF](research/2026-12-29/鹅颈槽五种工作模式与验证进展.pdf) · [实验数据与复现说明](research/2026-12-29/README.md) |
 | 查相机参数和实时 ROI 查看器 | [相机 ROS 包](src/chishine_camera_ros2/README.md) · [实时查看器](x86_chishine_live_viewer/README.md) |
 | 查 ABB/手眼实现与第三方历史接口 | [cimc 包](src/cimc/README.md) · [第三方协议](第三方焊接通信协议.md) |
 
