@@ -61,6 +61,50 @@ struct Section{
  std::vector<double> leftEdge,rightEdge;
  std::array<bool,2> lowReturn{};
 };
+
+// 斜侧壁在背板处可能比前脸宽十几毫米。只在原接触线缺失时，
+// 用两个深度带确认侧壁走向，再从背板实测边界逐层重新找竖缝。
+static bool recoverFlaredSide(const std::vector<V>& local, Section& section, int side,
+                             std::vector<double>& trace,double heightStep,double height,double depth){
+ if(depth<18 || (std::isfinite(trace.back())&&std::isfinite(trace[trace.size()-2])))return false;
+ const double sign=side?1:-1,edge=side?section.right:section.left;
+ std::vector<double> nearX,nearY,farX,farY;
+ std::vector<std::vector<double>> wall(trace.size());
+ for(const V& q:local){
+  const double outside=(q.x-edge)*sign;
+  if(!std::isfinite(q.norm()) || q.z<6 || q.z>height+8 || outside<0 || outside>28)continue;
+  if(q.y>=4&&q.y<9){nearX.push_back(outside);nearY.push_back(q.y);}
+  if(q.y>=9&&q.y<14){farX.push_back(outside);farY.push_back(q.y);}
+  if(q.y>=-1.8&&q.y<=1.2){
+   for(size_t k=0;k<trace.size();++k)
+    if(std::abs(q.z-std::max(8.0,k*heightStep))<=6)wall[k].push_back(outside);
+  }
+ }
+ if(nearX.size()<6||farX.size()<6)return false;
+ const double a=quantile(nearX,0.5),b=quantile(farX,0.5);
+ const double y=quantile(nearY,0.5),span=quantile(farY,0.5)-y;
+ if(span<2)return false;
+ const double slope=(a-b)/span,intercept=a+slope*y;
+ if(slope<0.1||slope>1 || intercept<8||intercept>22)return false;
+ std::vector<double> verified;
+ std::vector<double> recovered(trace.size(),std::numeric_limits<double>::quiet_NaN());
+ for(size_t k=0;k<wall.size();++k){
+  if(wall[k].size()<12)continue;
+  const double rear=quantile(wall[k],0.04);
+  if(std::abs(rear-intercept)>3)continue;
+  verified.push_back(rear);
+  recovered[k]=edge+sign*rear;
+ }
+ if(verified.size()*2<wall.size() || !std::isfinite(recovered.back()) ||
+    !std::isfinite(recovered[recovered.size()-2]))return false;
+ auto& profile=side?section.rightEdge:section.leftEdge;
+ const double rear=quantile(verified,0.5);
+ for(size_t k=0;k<profile.size() && 2*k<14;++k)
+  profile[k]=edge+sign*(rear-2*k*slope);
+ trace=std::move(recovered);
+ std::cout<<"双槽斜侧壁定位：前脸横向 "<<edge<<" mm，背板接触线 "<<profile.front()<<" mm\n";
+ return true;
+}
 std::ofstream openColoredPly(const std::string& path,size_t count){
  std::ofstream out(path,std::ios::binary);
  if(!out)throw std::runtime_error("Cannot open output PLY: "+path);
@@ -264,6 +308,12 @@ Extracted extract(const std::string& path,double verticalLength,const gooseneck:
    }
   }
  }
+ if(dualA){
+  for(size_t i=0;i<sections.size();++i){
+   const int side=i+1==dualA?0:1;
+   recoverFlaredSide(local,sections[i],side,contacts[i*2+side],heightStep,verticalLength,depth);
+  }
+ }
  std::vector<std::vector<size_t>> coverage(samples.size(),std::vector<size_t>(heightBins));
  double highestVertical=0;
  const std::array<gooseneck::Color,9> palette{{
@@ -357,6 +407,20 @@ Extracted extract(const std::string& path,double verticalLength,const gooseneck:
    const auto portion=!dualA?gooseneck::Portion::Full:
       i+1==dualA?gooseneck::Portion::A:gooseneck::Portion::B;
    try{
+    if(dualA){
+     const bool a=portion==gooseneck::Portion::A;
+     const auto& seam=seamSamples[i];
+     std::cout<<"槽 "<<i+1<<" 实测点数：左竖缝 "<<seam[0].size()<<"，右竖缝 "<<seam[1].size()
+              <<"，底缝 "<<seam[2].size()<<'\n';
+     if(seam[2].empty())throw std::runtime_error("底缝无实测点，请保留槽底交线和前脸外侧的底板");
+     if(seam[a?0:1].empty()){
+      std::string message=a?"左竖缝无实测点（焊点 1），请向相机 -X 扩展 ROI":
+                             "右竖缝无实测点（焊点 6），请向相机 +X 扩展 ROI";
+      if(!seamSamples[2-dualA][0].empty()&&!seamSamples[dualA-1][1].empty())
+       message+="。另一组合有竖缝采样，若工艺允许交换，可离线预览 A 段槽号 "+std::to_string(3-dualA);
+      throw std::runtime_error(message);
+     }
+    }
     // A clipped front face alone is not evidence of a real corner. Look for
     // the side return or exposed back wall beyond each required front edge.
     auto visibleEdge=[&](int side){

@@ -165,7 +165,7 @@ class GooseneckTcpContractTest(unittest.TestCase):
                 if fail:
                     self.assertNotEqual(result.returncode, 0)
                     self.assertFalse(path.exists())
-                    return
+                    return result.stderr
                 self.assertEqual(result.returncode, 0, result.stderr)
                 with path.open(newline='') as stream:
                     return list(csv.DictReader(stream))
@@ -225,6 +225,21 @@ class GooseneckTcpContractTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'A 段槽号'):
                 extract(source, 3)
 
+            # The Dec 28 left wall flares beyond the old search window. The
+            # earlier narrow crop actually lacks the two outer uprights.
+            wide = data / 'live_20261228_201355_643.ply'
+            narrow = data / 'live_20261228_193927_423.ply'
+            if wide.exists() and narrow.exists():
+                outer = extract(wide, 1)
+                self.assertEqual([r['groove'] for r in outer], list('11111222222'))
+                self.assertAlmostEqual(float(outer[1]['raw_x']), -199, delta=3)
+                self.assertAlmostEqual(float(outer[-2]['raw_x']), 133, delta=3)
+                self.assert_wire_contract(outer)
+                self.assertIn('左竖缝无实测点', extract(narrow, 1, fail=True))
+                inner = extract(narrow, 2)
+                self.assertEqual([r['groove'] for r in inner], list('22222111111'))
+                self.assert_wire_contract(inner)
+
     def test_current_goose_and_wave_configs_use_identical_frame_contract(self):
         config = yaml.safe_load((ROOT / 'src/weld_seam_perception/config/weld_seam.yaml').read_text())[
             'weld_seam_node']['ros__parameters']
@@ -254,7 +269,20 @@ class GooseneckTcpContractTest(unittest.TestCase):
                     if mode == 'spot_weld':
                         self.assertEqual(len(rows), 4)
                         self.assertEqual([row['weld_enabled'] for row in rows], ['0', '1', '1', '0'])
+                    if backend == 'corrugated':
+                        self.assert_tool_x_arrows(Path(folder) / 'replay_result.ply', rows)
                     self.assert_wire_contract(rows)
+
+    def assert_tool_x_arrows(self, path, rows):
+        header, body = path.read_bytes().split(b'end_header\n', 1)
+        count = int(header.split(b'element vertex ')[1].splitlines()[0])
+        vertices = np.frombuffer(body, dtype=[('xyz', '<f4', 3), ('rgb', 'u1', 3)], count=count)
+        arrows = vertices[-128*len(rows):].reshape(len(rows), 128)
+        self.assertTrue(np.all(arrows['rgb'] == [180, 255, 0]))
+        for row, arrow in zip(rows, arrows):
+            position = np.array([float(row[k]) for k in 'xyz'])
+            rotation = quaternion_to_rotation(*(float(row[k]) for k in ('qx', 'qy', 'qz', 'qw')))
+            np.testing.assert_allclose(arrow['xyz'][79]-position, 16*rotation[:, 0], atol=1e-4)
 
     def assert_wire_contract(self, rows):
         self.assertTrue(1 <= len(rows) <= 100)

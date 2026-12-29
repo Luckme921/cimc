@@ -4833,6 +4833,35 @@ static void appendTorchBodyAxisMarkers(
     cloud.is_dense = true;
 }
 
+// 仅在结果 PLY 末尾追加工具 +X 箭头。方向取自该点最终输出的四元数。
+static void appendToolXArrows(
+    pcl::PointCloud<PointOutT>& cloud,
+    const std::vector<WeldFeaturePoint>& features,
+    const std::vector<WeldPoseData>& poses)
+{
+    if (features.size() != poses.size()) return;
+    auto line = [&](const Eigen::Vector3f& from, const Eigen::Vector3f& to, int steps) {
+        for (int k = 1; k <= steps; ++k) {
+            const Eigen::Vector3f p = from + (to - from) * (float(k) / steps);
+            PointOutT mark;
+            mark.x = p.x(); mark.y = p.y(); mark.z = p.z();
+            mark.r = 180; mark.g = 255; mark.b = 0;
+            cloud.points.push_back(mark);
+        }
+    };
+    for (size_t i = 0; i < poses.size(); ++i) {
+        const auto& pose = poses[i];
+        const Eigen::Quaternionf q(pose.qw, pose.qx, pose.qy, pose.qz);
+        const Eigen::Matrix3f axes = q.normalized().toRotationMatrix();
+        const Eigen::Vector3f tip = features[i].world + 16.0f * axes.col(0);
+        const Eigen::Vector3f base = tip - 4.0f * axes.col(0);
+        line(features[i].world, tip, 80);
+        line(tip, base + 2.0f * axes.col(1), 24);
+        line(tip, base - 2.0f * axes.col(1), 24);
+    }
+    cloud.width = static_cast<uint32_t>(cloud.points.size());
+}
+
 namespace {
 
 struct RuntimeParameterStore {
@@ -6338,6 +6367,7 @@ static int executeWeldSeamExtraction(
     appendTorchBodyAxisMarkers(
         *final_cloud, feature_points, feature_poses,
         path_torch_params.visualization_body_axis_length_mm);
+    appendToolXArrows(*final_cloud, feature_points, feature_poses);
     if (pcl::io::savePLYFileBinary(
             run_result.visualization_ply_path, *final_cloud) != 0) {
         run_result.message =
@@ -6536,6 +6566,7 @@ static int executeWeldSeamExtraction(
     std::cout << "Robot coordinates: " << run_result.csv_path << std::endl;
     std::cout << "Pink transition/path-point visualization: "
         << run_result.visualization_ply_path << std::endl;
+    std::cout << "Yellow-green arrows: tool +X (16 mm)" << std::endl;
     if (path_torch_params.visualization_body_axis_length_mm > 0.0f) {
         std::cout << "White TCP-to-torch-body axes: "
             << run_result.visualization_ply_path << " (length="
@@ -6571,7 +6602,7 @@ weld_seam_sdk::RunResult weld_seam_sdk::run(const RunOptions& options)
 
 const char* weld_seam_sdk::version()
 {
-    return "2.4.14";
+    return "2.4.15";
 }
 
 std::string weld_seam_sdk::commandLineHelp()

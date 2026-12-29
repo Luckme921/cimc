@@ -240,7 +240,7 @@ void writeCloud(const fs::path& target,const pcl::PointCloud<pcl::PointXYZRGB>& 
 }
 }
 
-const char* gooseneck_sdk::version(){return "1.4.0";}
+const char* gooseneck_sdk::version(){return "1.4.1";}
 gooseneck_sdk::RunResult gooseneck_sdk::run(const RunOptions& options){
  RunResult result;const auto start=std::chrono::steady_clock::now();
  try{
