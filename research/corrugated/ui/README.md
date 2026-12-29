@@ -86,7 +86,7 @@ ros2 launch cimc camera_weld_operator_abb.launch.py workflow_mode:=offline
 
 ![槽模式](groove.png)
 
-single 一槽一次 1–6，split 一槽分 A、B，pass_a 仅 1–3，pass_b 仅 3–6，dual_groove 槽一走 A、槽二走 B。各段 forward 顺序、reverse 反序。groove_index 选槽，vertical_length_mm 调端部长度，clearance_mm 及分段 clearance 控制过渡距离。详见[五种模式图解](../../2026-12-29/鹅颈槽五种工作模式与验证进展.pdf)。
+single 一槽一次 1–6，split 一槽分 A、B，pass_a 仅 1–3，pass_b 仅 3–6，dual_groove 槽一走 A、槽二走 B。各段 forward 顺序、reverse 反序。groove_index 选槽，vertical_length_mm 调端部长度，clearance_mm 及分段 clearance 控制过渡距离。见[五种模式实验](../../2026-12-29/README.md)。
 
 ![角色偏移](roles.png)
 
