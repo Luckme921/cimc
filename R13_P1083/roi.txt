@@ -1,0 +1,9 @@
+Saved snapshot: "live_20261104_150124_982.ply" (points=278125/453271, ROI=on)
+ply: live_20261104_150124_982.ply
+roi.enable: true
+roi.min_x: -164.096
+roi.max_x: 168.365
+roi.min_y: -41.6893
+roi.max_y: 95.873
+roi.min_z: 26.4
+roi.max_z: 504.6
